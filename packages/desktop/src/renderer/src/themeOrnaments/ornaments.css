@@ -1,0 +1,240 @@
+/* Resolve the ink on the page itself. Illustrated themes can switch paper without changing the window palette. */
+:is(.mu-container, .markdown-body) {
+  --am-text: var(--editorColor);
+  --am-page: var(--editorBgColor);
+  --am-heading: color-mix(in srgb, var(--am-text) 80%, var(--am-ink));
+  --am-edge: color-mix(in srgb, var(--am-ink) 28%, var(--am-page));
+  --am-wash: color-mix(in srgb, var(--am-ink) 10%, var(--am-page));
+  --am-hint: color-mix(in srgb, var(--am-ink) 6%, var(--am-page));
+}
+
+:root body .mu-container .mu-thematic-break:not(.mu-active, .illustrated-sample .mu-container > *) {
+  position: relative;
+  height: auto;
+  min-height: 28px;
+  overflow: visible;
+  background: var(--am-still) center / min(100%, 72px) auto no-repeat;
+}
+
+:root .mu-container hr.mu-thematic-break:not(.mu-active) {
+  height: 28px;
+}
+
+/* Older packs draw rules on either pseudo-element, sometimes with a sprite sheet. */
+:root body .mu-container .mu-thematic-break:not(.mu-active)::before,
+:root body .mu-container .mu-thematic-break:not(.mu-active)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(72px, 100%);
+  height: 28px;
+  padding: 0;
+  border: 0 !important;
+  box-shadow: none;
+  background: var(--am-moving) center / contain no-repeat !important;
+  transform: none;
+  pointer-events: none;
+  animation: none;
+}
+
+:root body .mu-container .mu-thematic-break:not(.mu-active)::before {
+  width: 100%;
+  background: var(--am-rail) center / 100px 10px repeat-x !important;
+  mask: linear-gradient(
+    to right,
+    transparent,
+    #0009 15%,
+    #000 calc(50% - 36px),
+    transparent calc(50% - 34px) calc(50% + 34px),
+    #000 calc(50% + 36px),
+    #0009 85%,
+    transparent
+  );
+}
+
+:root .mu-container .mu-table-inner {
+  --table-border-color: var(--am-edge);
+  background: var(--am-page);
+  color: var(--am-text);
+  font-variant-numeric: tabular-nums;
+  box-shadow: inset 0 -1.5px color-mix(in srgb, var(--am-foil) 55%, transparent);
+}
+
+:root .mu-container .mu-table-inner tr:not(:first-child):hover > td:not(.mu-table-cell-selected) {
+  background-color: var(--am-hint);
+}
+
+/* Live tables use a first row of td, while the HTML exporter emits a thead. Leave ::before to selection and resize. */
+:root .mu-container .mu-table-inner tr:first-of-type:not(:where(thead ~ tbody > tr)) > :is(th, td) {
+  background: var(--am-header, var(--am-wash));
+  color: var(--am-heading);
+  font-weight: 650;
+  box-shadow: inset 0 -1px var(--am-edge);
+}
+:root
+  .mu-container
+  .mu-table-inner
+  tr:first-of-type:not(:where(thead ~ tbody > tr))
+  > :is(th, td)::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+  background: var(--am-band) left var(--am-band-edge) / 24px 4.5px repeat-x;
+  opacity: 0.62;
+}
+:root
+  .mu-container
+  .mu-table-inner
+  tr:first-of-type:not(:where(thead ~ tbody > tr))
+  > :is(th, td):is(:last-child, .mu-table-cell-last-column)::after {
+  background:
+    var(--am-corner) right 3px var(--am-corner-edge) 2px /
+      min(10px, var(--mu-cell-padding-x, 13px) - 3px) 8px no-repeat,
+    var(--am-band) left var(--am-band-edge) / 24px 4.5px repeat-x;
+}
+
+:root .mu-container :is(.mu-content-tabs-bar, .mu-export-tablist) {
+  line-height: 1.375;
+  border-bottom-color: var(--am-edge);
+}
+
+:root .mu-container :is(.mu-content-tabs-list, .mu-export-tablist) {
+  scrollbar-width: thin;
+}
+
+:root .mu-container :is(.mu-content-tabs-add, .mu-content-tabs-source) {
+  padding-block: 4px;
+}
+
+:root .mu-container :is(.mu-content-tab, .mu-content-tab-input, .mu-export-tablist > button) {
+  padding: 4px 19px;
+}
+
+:root .mu-container :is(.mu-content-tab, .mu-export-tablist > button) {
+  isolation: isolate;
+  border-radius: var(--am-tab-shape);
+  color: color-mix(in srgb, var(--am-text) 85%, var(--am-page));
+  background: var(--am-hint);
+}
+
+:root
+  .mu-container
+  :is(
+    .mu-content-tab,
+    .mu-content-tabs-add,
+    .mu-content-tabs-source,
+    .mu-export-tablist > button
+  ):hover {
+  color: var(--am-text);
+  background-color: var(--am-wash);
+}
+
+:root .mu-container :is(.mu-content-tab, .mu-export-tablist > button)[aria-selected='true'] {
+  background: var(--am-tab-art);
+  color: var(--am-tab-color, var(--am-heading));
+  border-bottom-color: var(--am-ink);
+}
+
+/* Clipping the button itself would also cut its focus ring and hit area. */
+:root .mu-container :is(.mu-content-tab, .mu-export-tablist > button)[aria-selected='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  clip-path: var(--am-tab-cut);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--am-ink) 16%, transparent), transparent 68%),
+    color-mix(in srgb, var(--am-foil) 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--am-edge);
+}
+
+:root .mu-container :is(.mu-content-tab, .mu-export-tablist > button):focus-visible {
+  outline-color: var(--am-text);
+}
+
+:root .mu-container .mu-content-tabs-source[aria-pressed='true'],
+:root .mu-container .mu-content-tab-input {
+  background: var(--am-wash);
+  color: var(--am-heading);
+  border-color: var(--am-ink);
+}
+
+@media screen {
+  :root .mu-container :is(.mu-content-tabs-end, .mu-export-tabs) {
+    border-bottom: none;
+    background:
+      var(--am-end) center bottom / 64px 10px no-repeat,
+      linear-gradient(
+          to right,
+          transparent,
+          var(--am-edge) 15% calc(50% - 32px),
+          transparent calc(50% - 32px) calc(50% + 32px),
+          var(--am-edge) calc(50% + 32px) 85%,
+          transparent
+        )
+        center bottom 5px / 100% 1px no-repeat;
+  }
+  :root .mu-container .mu-content-tabs-end {
+    height: 10px;
+  }
+}
+
+:root :is(.mu-container, .markdown-body) .toc-container {
+  --toc-paper: var(--am-contents-paper, color-mix(in srgb, var(--am-ink) 3%, var(--am-page)));
+  --toc-ink: var(--am-heading);
+  --toc-text: var(--am-text);
+  --toc-accent: var(--am-heading);
+  --toc-number: color-mix(in srgb, var(--am-text) 66%, var(--am-foil));
+  --toc-rule: var(--am-edge);
+  --toc-twig: color-mix(in srgb, var(--am-ink) 58%, var(--am-page));
+  --toc-highlight: var(--am-wash);
+  --toc-sky: linear-gradient(110deg, var(--am-hint), var(--toc-paper) 49%, var(--am-wash));
+  --toc-ribbon: var(--am-seal) center / 72% auto no-repeat var(--am-wash);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--am-ink) 7%, transparent);
+}
+
+:root .mu-container .toc-container > .toc-title::before {
+  top: 50%;
+  height: 2.55em;
+  transform: translateY(-50%);
+  border-radius: var(--am-seal-shape);
+  clip-path: none;
+  box-shadow: inset 0 0 0 1px var(--am-edge);
+}
+
+:root .mu-container .toc-container > .toc-title::after {
+  inset: 0 0 0 52%;
+  background: var(--am-landscape) right center / contain no-repeat;
+  border-top-right-radius: 9px;
+  mask: linear-gradient(to right, transparent, #000 26%);
+  pointer-events: none;
+}
+
+:root .mu-container .toc-container .toc-children .toc-row::before {
+  border-radius: var(--am-tab-shape);
+  background-color: var(--am-foil);
+}
+
+:root .mu-container .toc-container .toc-row:has(> [aria-current])::before {
+  background-color: var(--am-ink);
+}
+
+@container (max-width: 450px) {
+  :root .mu-container .toc-container > .toc-title::after {
+    background-size: contain;
+    inset-inline-start: 55%;
+  }
+}
+
+@media print {
+  :root .mu-container .toc-container {
+    box-shadow: none;
+  }
+  :root .mu-container :is(.mu-thematic-break, .mu-table-inner) {
+    print-color-adjust: exact;
+  }
+}

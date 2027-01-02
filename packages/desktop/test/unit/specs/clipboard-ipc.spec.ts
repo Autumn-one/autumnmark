@@ -1,0 +1,116 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { handlers, clipboard, shell } = vi.hoisted(() => ({
+  handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
+  shell: { openExternal: vi.fn(), openPath: vi.fn() },
+  clipboard: {
+    read: vi.fn(),
+    readText: vi.fn(),
+    writeText: vi.fn()
+  }
+}))
+
+vi.mock('electron', () => ({
+  ipcMain: {
+    handle: (channel: string, handler: (...args: unknown[]) => Promise<unknown>) =>
+      handlers.set(channel, handler),
+    on: vi.fn()
+  },
+  clipboard,
+  shell,
+  ClipboardItem: vi.fn(),
+  nativeImage: {}
+}))
+vi.mock('main_renderer/ipc/clipboardImage', () => ({ writeClipboardImage: vi.fn() }))
+vi.mock('electron-log', () => ({ default: { error: vi.fn() } }))
+
+import { registerShellHandlers } from 'main_renderer/ipc/shell'
+import { LARGE_FILE_CLIPBOARD_MAX_UNITS } from '@shared/largeFile'
+
+const invoke = (channel: string, ...args: unknown[]) => {
+  const handler = handlers.get(`mt::clipboard::${channel}`)
+  if (!handler) throw new Error(`Missing clipboard handler: ${channel}`)
+  return handler(undefined, ...args)
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  handlers.clear()
+  registerShellHandlers()
+})
+
+describe('asynchronous clipboard IPC', () => {
+  it('reports text write failures instead of acknowledging a rejected write', async() => {
+    clipboard.writeText.mockRejectedValue(new Error('Clipboard unavailable'))
+    expect(await invoke('write-text', 'text')).toBe(false)
+  })
+
+  it('acknowledges a text write only after it completes', async() => {
+    let finish: (() => void) | undefined
+    clipboard.writeText.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve
+      })
+    )
+    const completed = vi.fn()
+    const result = invoke('write-text', 'text').then(completed)
+    await Promise.resolve()
+    expect(completed).not.toHaveBeenCalled()
+    finish?.()
+    await result
+    expect(completed).toHaveBeenCalledWith(true)
+  })
+
+  it('returns empty text when an asynchronous read fails', async() => {
+    clipboard.readText.mockRejectedValue(new Error('Clipboard unavailable'))
+    expect(await invoke('read-text')).toBe('')
+  })
+
+  it('reads a normal plain-text paste without using the unbounded text bridge', async() => {
+    clipboard.read.mockResolvedValue([{ types: ['text/plain'], getType: async() => new Blob(['Paste 漢字']) }])
+    expect(await invoke('read-paste-text')).toBe('Paste 漢字')
+    expect(clipboard.readText).not.toHaveBeenCalled()
+  })
+
+  it('rejects an oversized paste before decoding the clipboard blob', async() => {
+    const text = vi.fn()
+    clipboard.read.mockResolvedValue([{
+      types: ['text/plain'],
+      getType: async() => ({ size: LARGE_FILE_CLIPBOARD_MAX_UNITS * 3 + 1, text })
+    }])
+
+    expect(await invoke('read-paste-text')).toBeNull()
+    expect(text).not.toHaveBeenCalled()
+  })
+
+  it('ignores comments and non-file entries in a copied URI list', async() => {
+    clipboard.read.mockResolvedValue([
+      {
+        types: ['text/uri-list'],
+        getType: async() => new Blob(['# file list\r\nhttps://example.com/image.png\r\n'])
+      }
+    ])
+    expect(await invoke('guess-file-path')).toBe('')
+  })
+
+  it('handles clipboard read failures without rejecting the IPC call', async() => {
+    clipboard.read.mockRejectedValue(new Error('Clipboard unavailable'))
+    expect(await invoke('guess-file-path')).toBe('')
+  })
+})
+
+it('limits external navigation and refuses network paths and files for folder opening', async() => {
+  const external = handlers.get('mt::shell::open-external')
+  const open = handlers.get('mt::shell::open-path')
+  expect(await external?.(null, 'file:///note.md')).toBe(false)
+  expect(await external?.(null, 'custom://example')).toBe(false)
+  expect(shell.openExternal).not.toHaveBeenCalled()
+  expect(await external?.(null, 'https://example.org')).toBe(true)
+  expect(shell.openExternal).toHaveBeenCalledOnce()
+  await open?.(null, '\\\\server\\share\\folder')
+  await open?.(null, __filename)
+  expect(shell.openPath).not.toHaveBeenCalled()
+  await open?.(null, __dirname)
+  expect(shell.openPath).toHaveBeenCalledWith(__dirname)
+})

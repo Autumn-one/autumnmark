@@ -1,0 +1,422 @@
+import { expect, test } from '@playwright/test'
+import { featuredThemes } from '../../src/common/theme'
+import type { ElectronApplication, Page } from 'playwright'
+import { launchWithMarkdown, clickMenuById, selectEditorTheme, setSourceMarkdown } from './helpers'
+
+test('Pine Ink is the default light theme and renders its paper and heading colors', async() => {
+  const markdown = [
+    'Introduction', '# Title', '## Section', '### Subsection', '#### Detail', '##### Note',
+    '###### Colophon', '# Another title', 'Setext title\n============'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', followSystemTheme: false }
+  })
+  try {
+    const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    expect(preferences).toMatchObject({ theme: 'pine-ink', lightModeTheme: 'pine-ink', darkModeTheme: 'violet-diary', localThemes: [] })
+    const theme = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('fixed-theme')?.label)
+    expect(theme).toContain('松风明月')
+    const background = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--editorBgColor').trim())
+    await expect.poll(background).toBe('#faf7ef')
+    const editor = page.locator('.mu-container')
+    const titles = editor.locator('h1')
+    await expect(titles).toHaveCount(3)
+    for (const title of await titles.all()) {
+      await expect(title).toHaveCSS('color', 'rgb(255, 245, 220)')
+      await expect(title).toHaveCSS('background-image', /radial-gradient/)
+      await expect(title).toHaveCSS('border-radius', '13px')
+      await expect.poll(() => title.evaluate(el => getComputedStyle(el, '::after').backgroundImage))
+        .toMatch(/repeating-radial-gradient/)
+    }
+    const section = editor.locator('h2')
+    await expect(section).toHaveCSS('color', 'rgb(33, 62, 50)')
+    await expect(section).toHaveCSS('background-image', /radial-gradient/)
+    await expect.poll(() => section.evaluate(el => getComputedStyle(el, '::before').backgroundImage))
+      .toMatch(/linear-gradient/)
+    const subsection = editor.locator('h3')
+    await expect(subsection).toHaveCSS('color', 'rgb(33, 69, 55)')
+    await expect.poll(() => subsection.evaluate(el => getComputedStyle(el, '::before').borderTopColor))
+      .toBe('rgb(171, 121, 65)')
+    await expect(editor.locator('h4')).toHaveCSS('color', 'rgb(38, 76, 61)')
+    await expect(editor.locator('h5')).toHaveCSS('color', 'rgb(57, 87, 74)')
+    await expect(editor.locator('h6')).toHaveCSS('color', 'rgb(107, 88, 65)')
+    await expect(editor.locator('h6')).toHaveCSS('font-weight', '600')
+    const openingSettings = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await openingSettings
+    await expect(settings.locator('.theme-card').first().getByRole('heading', { name: '松风明月', exact: true })).toBeVisible()
+  } finally {
+    await app.close()
+  }
+})
+
+test('featured themes can be found by badge and applied with six styled heading levels', async() => {
+  test.setTimeout(120000)
+  const markdown = [
+    'Intro', '# 海风来信', '## 沿着旧码头散步', '### 灯塔下的书店', '#### 明信片的背面',
+    '##### 寄信的时间', '###### 页边小记'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'zh-CN', followSystemTheme: false }
+  })
+  try {
+    const openingSettings = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await openingSettings
+    const cards = settings.locator('.theme-card')
+    await expect(cards.locator('.theme-featured')).toHaveCount(featuredThemes.length)
+    await settings.locator('.theme-search input').fill('精选')
+    await expect(cards.locator('h5')).toHaveText(featuredThemes.map(theme => theme.name))
+    const editor = page.locator('.mu-container')
+    for (const [name, color, dark] of [
+      ['海棠花笺', 'rgb(96, 34, 42)', false],
+      ['晴空航邮', 'rgb(20, 59, 135)', false],
+      ['落樱春信', 'rgb(94, 32, 58)', false],
+      ['月下樱笺', 'rgb(255, 243, 217)', false],
+      ['行星图志', 'rgb(255, 245, 218)', false],
+      ['星轨夜航', 'rgb(243, 249, 255)', true],
+      ['鎏金剧场', 'rgb(255, 223, 156)', true],
+      ['赤曜行星', 'rgb(255, 244, 227)', true],
+      ['星河旋臂', 'rgb(251, 247, 255)', true],
+      ['旋臂之夜', 'rgb(255, 247, 246)', true],
+      ['星辰十二宫', 'rgb(255, 243, 214)', true],
+    ] as const) {
+      const card = cards.filter({ has: settings.getByRole('heading', { name, exact: true }) })
+      await expect(card.frameLocator('iframe').locator('h1')).toHaveCSS('color', color)
+      await card.getByRole('button', { name: `应用 · ${name}`, exact: true }).click()
+      await expect(settings.locator('.theme-slot strong')).toHaveText(name)
+      await expect(settings.locator('.theme-slot .theme-featured')).toHaveText('精选')
+      await expect(editor.locator('h1')).toHaveCSS('color', color)
+      expect(await page.locator('body').evaluate(body => body.classList.contains('dark'))).toBe(dark)
+      const levels = await editor.locator('.mu-atx-heading').evaluateAll(headings => headings.map(heading => ({
+        color: getComputedStyle(heading).color,
+        decorated: getComputedStyle(heading).backgroundImage !== 'none' ||
+          ['::before', '::after'].some(pseudo => getComputedStyle(heading, pseudo).content !== 'none')
+      })))
+      expect(new Set(levels.map(level => level.color)).size, name).toBe(6)
+      expect(levels.every(level => level.decorated)).toBe(true)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test('illustrated themes keep their heading hierarchy in narrow and wide columns', async() => {
+  const markdown = [
+    'Intro', '山野手记\n===', '春日的山谷\n---', '### 沿溪而上', '#### 石桥旁的花影',
+    '##### 手绘路线', '###### 页边小记', '> 日出之前', '- [x] 下载地图', '| 地点 |\n| --- |\n| 石桥 |'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { followSystemTheme: false }
+  })
+  try {
+    const editor = page.locator('.mu-container')
+    const headings = editor.locator('.mu-setext-heading, .mu-atx-heading')
+    await expect(headings).toHaveCount(6)
+    for (const id of ['moonlit-sakura', 'planetary-atlas', 'spiral-night']) {
+      await selectEditorTheme(page, id)
+      await expect(editor.locator('.mu-block-quote')).toBeVisible()
+      await expect(editor.locator('.mu-table-inner')).toBeVisible()
+      await expect(editor.locator('.mu-task-list-item .mu-paragraph')).toHaveCSS('text-decoration-line', 'line-through')
+      for (const width of [320, 640]) {
+        await editor.evaluate((el, pixels) => {
+          el.style.boxSizing = 'content-box'
+          el.style.width = pixels + 'px'
+        }, width)
+        const levels = await headings.evaluateAll(nodes => nodes.map(node => {
+          const style = getComputedStyle(node)
+          return {
+            size: parseFloat(style.fontSize),
+            weight: parseFloat(style.fontWeight),
+            image: style.backgroundImage,
+            rule: style.backgroundSize,
+            marker: getComputedStyle(node, '::before').content
+          }
+        }))
+        expect(levels[0].image).toContain('radial-gradient')
+        expect(levels[1].rule).toContain('100% 1px')
+        expect(levels[2].image).toContain('linear-gradient')
+        expect(levels[2].rule).not.toContain('100%')
+        for (const [index, level] of levels.entries()) {
+          expect(level.marker).not.toBe('none')
+          if (index === 0) continue
+          expect(level.size).toBeLessThan(levels[index - 1].size)
+          expect(level.weight).toBeLessThan(levels[index - 1].weight)
+        }
+      }
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test('Airmail ends the dashed rule at the last line of each H3 and tints H4', async() => {
+  const markdown = [
+    '海风来信', '### 写给你的明信片', '#### 背面的小字', '### 去山顶的红色邮筒寄信，再赶最后一班渡轮回家'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { theme: 'airmail', followSystemTheme: false }
+  })
+  try {
+    const editor = page.locator('.mu-container')
+    await expect(editor.locator('h4')).toHaveCSS('background-color', 'rgb(227, 239, 255)')
+    const headings = editor.locator('h3')
+    await expect(headings).toHaveCount(2)
+    await headings.last().evaluate(async el => {
+      await document.fonts.ready
+      const text = el.querySelector('.mu-content')
+      if (!text) throw new Error('Expected heading content')
+      // CJK glyph widths vary with the fallback fonts installed on the runner.
+      const textWidth = text.getBoundingClientRect().width
+      el.style.maxWidth = `calc(${textWidth * 0.65}px + 1.32em)`
+    })
+    for (const [index, heading] of (await headings.all()).entries()) {
+      await expect(heading).toHaveCSS('background-image', 'none')
+      const rule = await heading.locator('> .mu-content').evaluate(content => {
+        const lines = Array.from(content.getClientRects()).filter(rect => rect.width > 0)
+        const lastLine = lines.at(-1)
+        const title = content.parentElement
+        if (!title || !lastLine) throw new Error('Expected a visible heading')
+        const style = getComputedStyle(content, '::after')
+        return {
+          lines: lines.length,
+          image: style.backgroundImage,
+          width: parseFloat(style.width),
+          expectedWidth: lastLine.right - title.getBoundingClientRect().left
+        }
+      })
+      expect(rule.lines).toBe(index + 1)
+      expect(rule.image).toContain('repeating-linear-gradient')
+      expect(rule.width).toBeCloseTo(rule.expectedWidth, 0)
+    }
+  } finally {
+    await app.close()
+  }
+})
+
+test('the split source pane keeps its theme background and syntax colors', async() => {
+  const { app, page } = await launchWithMarkdown('# Heading\n\nPlain text\n', {
+    preferences: { language: 'en', editorLayout: 'split', theme: 'pine-ink', followSystemTheme: false }
+  })
+  try {
+    const source = page.locator('.split-view .source-code')
+    const previewPane = page.locator('.split-preview-pane')
+    const text = source.locator('.CodeMirror-line').filter({ hasText: 'Plain text' })
+    await expect(source).toHaveCSS('background-color', 'rgb(250, 247, 239)')
+    await expect(text).toHaveCSS('color', 'rgb(48, 60, 53)')
+    await expect(source.locator('.cm-header').filter({ hasText: 'Heading' })).toHaveCSS('color', 'rgb(37, 93, 79)')
+    await expect(source.locator('.CodeMirror-cursor').first()).toHaveCSS('border-left-color', 'rgb(48, 60, 53)')
+    await expect(previewPane).toHaveCSS('background-color', 'rgb(250, 247, 239)')
+
+    await selectEditorTheme(page, 'light')
+    await expect(source).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(text).toHaveCSS('color', 'rgb(77, 77, 77)')
+
+    await selectEditorTheme(page, 'graphite')
+    await expect(source).toHaveCSS('background-color', 'rgb(247, 247, 247)')
+    await expect(text).toHaveCSS('color', 'rgb(0, 0, 0)')
+
+    await selectEditorTheme(page, 'violet-diary')
+    await expect(source).toHaveCSS('background-color', 'rgb(34, 30, 46)')
+    await expect(previewPane).toHaveCSS('background-color', 'rgb(34, 30, 46)')
+    await expect(text).toHaveCSS('color', 'rgb(255, 255, 255)')
+
+    await selectEditorTheme(page, 'night-orbit')
+    await expect(source).toHaveCSS('background-color', 'rgb(11, 19, 38)')
+    await expect(text).toHaveCSS('color', 'rgb(196, 211, 235)')
+    await expect(source.locator('.cm-header').filter({ hasText: 'Heading' })).toHaveCSS('color', 'rgb(112, 229, 239)')
+  } finally {
+    await app.close()
+  }
+})
+
+test('Violet Diary is a built-in dark theme with distinct section and subsection headings', async() => {
+  const markdown = '# 山间手记\n\n## 雾起之前\n\n### 溪边小径\n\n归途随记\n----'
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { language: 'en', followSystemTheme: false }
+  })
+  try {
+    await selectEditorTheme(page, 'violet-diary')
+    await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
+    const editor = page.locator('.mu-container')
+    const section = editor.locator('h2.mu-atx-heading')
+    await expect(section).toHaveCSS('font-size', '27px')
+    await expect(section).toHaveCSS('background-image', /radial-gradient/)
+    await expect(editor.locator('h2.mu-setext-heading')).toHaveCSS('font-size', '27px')
+    const subsection = editor.locator('h3')
+    await expect(subsection).toHaveCSS('font-size', '20px')
+    await expect.poll(() => subsection.evaluate(el => getComputedStyle(el, '::before').borderTopColor))
+      .toBe('rgb(218, 174, 213)')
+    const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    expect(preferences).toMatchObject({ theme: 'violet-diary', localThemes: [] })
+    const openingSettings = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await openingSettings
+    await expect(settings.locator('.theme-card.is-active').getByRole('heading', { name: '暮紫日记', exact: true })).toBeVisible()
+
+    await selectEditorTheme(page, 'rose-pine-moon')
+    await expect(section).toHaveCSS('background-image', 'none')
+  } finally {
+    await app.close()
+  }
+})
+
+test('Violet Diary retains a saved custom theme with a distinct name in the menu and settings', async() => {
+  const local = {
+    version: 1 as const,
+    id: 'local:rose-pine-moon:12345678-1234-4567-8234-123456789012',
+    name: '暮紫日记',
+    base: 'rose-pine-moon',
+    values: { accent: '#efabc8' },
+    css: ':root { --editorColor: #e5dbea; }'
+  }
+  const { app, page } = await launchWithMarkdown('# Violet Diary', {
+    preferences: { language: 'en', theme: local.id, darkModeTheme: local.id, followSystemTheme: false, localThemes: [local] }
+  })
+  try {
+    const label = await app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById('fixed-theme')?.label)
+    expect(label).toContain('暮紫日记 · Custom')
+    await clickMenuById(app, 'previewThemes')
+    const picker = page.locator('.theme-picker')
+    await expect(picker.locator('[data-theme-id="violet-diary"] .ginkgo-leaf')).toHaveCount(1)
+    await expect(picker.locator(`[data-theme-id="${local.id}"] .name`)).toHaveText('暮紫日记 · Custom')
+    await expect(picker.locator(`[data-theme-id="${local.id}"] .ginkgo-leaf`)).toHaveCount(0)
+    await picker.locator('aside header .close-picker').click()
+    const preferences = await page.evaluate(() => window.electron.ipcRenderer.invoke('mt::preferences::get'))
+    expect(preferences).toMatchObject({ theme: local.id, darkModeTheme: local.id, localThemes: [local] })
+
+    const openingSettings = app.waitForEvent('window')
+    await clickMenuById(app, 'openThemeSettings')
+    const settings = await openingSettings
+    const cards = settings.locator('.theme-card')
+    await expect(cards.getByRole('heading', { name: '暮紫日记', exact: true })).toHaveCount(1)
+    await expect(cards.filter({ has: settings.getByRole('heading', { name: '暮紫日记 · Custom', exact: true }) }))
+      .toHaveClass(/is-active/)
+    await expect(settings.locator('.theme-slot strong')).toHaveText('暮紫日记 · Custom')
+    await expect(settings.locator('.theme-slot .theme-featured, .theme-card.is-active .theme-featured')).toHaveCount(0)
+  } finally {
+    await app.close()
+  }
+})
+
+test('GitBook Teal styles prose and keeps the table and code typography', async() => {
+  const markdown = [
+    '# Title', '## Section', 'Some **emphasis**', '> Quote', '- [x] Task',
+    '| Column |\n| --- |\n| **Cell** |', '```js\nconst n = 1\n```'
+  ].join('\n\n')
+  const { app, page } = await launchWithMarkdown(markdown, {
+    preferences: { theme: 'light', followSystemTheme: false }
+  })
+  try {
+    const editor = page.locator('.mu-container')
+    await expect(editor.locator('h1')).toHaveCSS('text-align', 'center')
+    await expect(editor.locator('h2')).toHaveCSS('background-color', 'rgb(17, 151, 125)')
+    await expect(editor.locator('.mu-paragraph strong')).toHaveCSS('color', 'rgb(17, 151, 125)')
+    await expect(editor.locator('blockquote')).toHaveCSS('background-color', 'rgb(245, 247, 249)')
+    await expect(editor.locator('td strong')).toHaveCSS('color', 'rgb(77, 77, 77)')
+    await expect(editor.locator('td strong')).toHaveCSS('font-family', /Open Sans/)
+    await expect(editor.locator('.mu-code-block')).toHaveCSS('font-family', /DejaVu Sans Mono/)
+    await expect.poll(() => editor.locator('.mu-checkbox-checked').evaluate(
+      el => getComputedStyle(el, '::before').backgroundColor
+    )).toBe('rgb(21, 172, 142)')
+    await selectEditorTheme(page, 'graphite')
+    await expect(editor.locator('h1')).not.toHaveCSS('text-align', 'center')
+  } finally {
+    await app.close()
+  }
+})
+
+test.describe('Theme switching', () => {
+  let app: ElectronApplication
+  let page: Page
+
+  test.beforeAll(async() => {
+    const launched = await launchWithMarkdown('# Theme test\n\nHello theme world.\n')
+    app = launched.app
+    page = launched.page
+  })
+
+  test.afterAll(async() => {
+    if (app) await app.close()
+  })
+
+  test('Switch to a dark theme adds body.dark', async() => {
+    await selectEditorTheme(page, 'dracula')
+    await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
+  })
+
+  test('Switch to a light theme removes body.dark', async() => {
+    await selectEditorTheme(page, 'light')
+    await page.waitForFunction(() => !document.body.classList.contains('dark'), null, {
+      timeout: 5000
+    })
+    expect(await page.evaluate(() => document.body.classList.contains('dark'))).toBe(false)
+  })
+
+  test('Switch back to dark theme re-applies body.dark', async() => {
+    await selectEditorTheme(page, 'nord')
+    await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
+  })
+
+  // Item 282 — Prism code-block syntax highlighting token colors follow the
+  // active theme. The @muyajs/core engine runs prism.highlightElement over the
+  // code block content (codeBlockContent/index.ts), emitting standard Prism
+  // token classes (span.token.keyword, span.token.number, …). Each theme ships
+  // a matching Prism CSS (assets/themes/prismjs/<theme>.theme.css) that colors
+  // those tokens. We assert the keyword token color is themed (non-default) and
+  // differs between a dark theme (dracula) and the light baseline. Real pixel
+  // fidelity stays manual; this just proves the wiring is live and theme-aware.
+  test('Prism code-block token color follows the active theme', async() => {
+    await setSourceMarkdown(page, app, '```js\nconst answer = 42\n```\n')
+
+    // The language grammar loads asynchronously, so the token spans only
+    // appear once prism.highlightElement has run. Poll until a keyword token
+    // (rendered for `const`) shows up inside the editor's code block.
+    await page.waitForFunction(
+      () => !!document.querySelector('.editor-component span.token.keyword'),
+      null,
+      { timeout: 15000 }
+    )
+
+    const readKeywordColor = async(): Promise<string> => {
+      return await page.evaluate(() => {
+        const el = document.querySelector(
+          '.editor-component span.token.keyword'
+        ) as HTMLElement | null
+        return el ? getComputedStyle(el).color : ''
+      })
+    }
+
+    await selectEditorTheme(page, 'dracula')
+    await expect(page.locator('body')).toHaveClass(/(^|\s)dark(\s|$)/)
+    let darkColor = ''
+    await expect
+      .poll(
+        async() => {
+          darkColor = await readKeywordColor()
+          return darkColor
+        },
+        { timeout: 10000 }
+      )
+      .not.toBe('rgb(0, 0, 0)')
+    expect(darkColor).not.toBe('')
+
+    await selectEditorTheme(page, 'light')
+    await page.waitForFunction(() => !document.body.classList.contains('dark'), null, {
+      timeout: 5000
+    })
+    let lightColor = ''
+    await expect
+      .poll(
+        async() => {
+          lightColor = await readKeywordColor()
+          return lightColor
+        },
+        { timeout: 10000 }
+      )
+      .not.toBe('rgb(0, 0, 0)')
+    expect(lightColor).not.toBe('')
+
+    expect(lightColor).not.toBe(darkColor)
+  })
+})

@@ -1,0 +1,433 @@
+:root {
+  --editorColor: var(--glass-ink);
+  --editorColor80: var(--glass-ink);
+  --editorColor60: var(--glass-secondary);
+  --editorColor50: var(--glass-secondary);
+  --editorColor40: var(--glass-muted);
+  --editorColor30: var(--glass-muted);
+  --editorColor20: var(--glass-edge);
+  --editorColor10: color-mix(in srgb, var(--glass-ink) 12%, transparent);
+  --editorColor04: color-mix(in srgb, var(--glass-ink) 6%, transparent);
+  --headingColor: var(--glass-bright);
+  --h1Color: var(--glass-bright);
+  --h2Color: color-mix(in srgb, var(--glass-bright) 68%, var(--themeColor));
+  --h3Color: color-mix(in srgb, var(--themeColor) 90%, var(--glass-ink));
+  --h4Color: color-mix(in srgb, var(--glass-ink) 76%, var(--themeColor));
+  --h5Color: var(--themeColor);
+  --h6Color: var(--glass-muted);
+  --blockquoteTextColor: var(--glass-secondary);
+  --blockquoteBorderColor: var(--themeColor);
+  --strongColor: var(--glass-bright);
+  --emColor: var(--glass-ink);
+  --iconColor: var(--glass-secondary);
+  --listMarkerColor: var(--themeColor);
+  --hrColor: var(--glass-edge);
+  --linkColor: var(--themeColor);
+  --proseAccent: var(--themeColor);
+  --focusColor: var(--themeColor);
+  --highlightThemeColor: var(--themeColor);
+  --themeColor90: color-mix(in srgb, var(--themeColor) 90%, var(--editorBgColor));
+  --themeColor80: color-mix(in srgb, var(--themeColor) 80%, var(--editorBgColor));
+  --themeColor70: color-mix(in srgb, var(--themeColor) 70%, var(--editorBgColor));
+  --themeColor60: color-mix(in srgb, var(--themeColor) 60%, var(--editorBgColor));
+  --themeColor50: color-mix(in srgb, var(--themeColor) 50%, transparent);
+  --themeColor40: color-mix(in srgb, var(--themeColor) 40%, transparent);
+  --themeColor30: color-mix(in srgb, var(--themeColor) 30%, transparent);
+  --themeColor20: color-mix(in srgb, var(--themeColor) 20%, transparent);
+  --themeColor10: color-mix(in srgb, var(--themeColor) 12%, transparent);
+  --selectionColor: var(--themeColor30);
+  --tableBorderColor: var(--glass-edge);
+  --sideBarBgColor: var(--editorBgColor);
+  --sideBarColor: var(--glass-secondary);
+  --sideBarTextColor: var(--glass-secondary);
+  --sideBarTitleColor: var(--glass-bright);
+  --sideBarIconColor: var(--glass-secondary);
+  --sideBarItemHoverBgColor: var(--editorColor10);
+  --sideBarBorderColor: var(--glass-edge);
+  --itemBgColor: var(--glass-card);
+  --buttonFontColor: var(--glass-ink);
+  --buttonFontColorHover: var(--glass-bright);
+  --buttonFontColorActive: var(--themeColor);
+  --buttonBgColor: var(--glass-panel);
+  --buttonBgColorHover: var(--themeColor10);
+  --buttonBgColorActive: var(--themeColor20);
+  --buttonBorder: 1px solid var(--glass-edge);
+  --buttonBorderHover: 1px solid var(--themeColor50);
+  --buttonPrimaryFontColor: var(--editorBgColor);
+  --buttonPrimaryFontColorHover: var(--editorBgColor);
+  --buttonPrimaryBgColor: var(--themeColor);
+  --buttonPrimaryBgColorHover: var(--themeColor90);
+  --buttonPrimaryBgColorActive: var(--themeColor80);
+  --codeBlockColor: var(--glass-ink);
+  --codeBgColor: var(--glass-code);
+  --codeBlockBgColor: var(--glass-code);
+  --floatBgColor: var(--glass-tint);
+  --floatFontColor: var(--glass-ink);
+  --floatHoverColor: var(--editorColor10);
+  --floatBorderColor: var(--glass-edge);
+  --maskColor: light-dark(rgb(222 237 250 / 20%), rgb(20 42 66 / 26%));
+  --inputBgColor: var(--glass-panel);
+  --glass-bevel: inset 0 1px var(--glass-rim), inset 0 -1px rgb(6 26 49 / 8%);
+  --glass-base: var(--editorBgColor);
+  /* The window already supplies the custom tint. Reusing the document color here would apply it twice. */
+  --glass-solid: rgb(from var(--glass-panel) r g b / 100%);
+  --glass-tint: var(--glass-solid);
+  --glass-overlay: var(--glass-solid);
+  --theme-color: var(--themeColor);
+  --editor-color: var(--editorColor);
+  --editor-bg-color: var(--editorBgColor);
+  --link-color: var(--themeColor);
+  --code-bg-color: var(--glass-code);
+  --code-block-bg-color: var(--glass-code);
+  --code-block-color: var(--glass-ink);
+  --blockquote-text-color: var(--glass-secondary);
+  --strong-color: var(--glass-bright);
+  --em-color: var(--glass-ink);
+  --float-bg-color: var(--floatBgColor);
+  --float-font-color: var(--glass-ink);
+  --selection-color: var(--selectionColor);
+}
+
+/* Only native windows receive the material flag. Printed and embedded copies keep the solid palette. */
+:root[data-glass-surface]:not([data-glass-preview]) {
+  --glass-base: color-mix(in srgb, var(--editorBgColor) var(--glass-density, 62%), transparent);
+  --glass-overlay-offset: calc(var(--glass-density, 62%) / 8);
+  --glass-tint: rgb(from var(--glass-panel) r g b / calc(60% + var(--glass-overlay-offset)));
+  --glass-backing: color-mix(in srgb, var(--glass-solid) 88%, var(--glass-ink));
+  --glass-blur: url("#mt-glass-surface") blur(9px);
+  --glass-overlay: light-dark(
+    rgb(255 255 255 / calc(34% + var(--glass-overlay-offset))),
+    rgb(16 18 22 / calc(42% + var(--glass-overlay-offset)))
+  );
+}
+
+:root[data-glass-inactive][data-glass-surface="acrylic"] {
+  --glass-base: var(--editorBgColor);
+}
+
+:root :is(.editor-container, .pref-container, .theme-studio) {
+  color: var(--glass-ink);
+  background:
+    radial-gradient(ellipse 72% 74% at 10% -22%, var(--glass-glow), transparent 85%),
+    radial-gradient(ellipse 56% 50% at 105% 110%, var(--glass-dusk), transparent 95%),
+    linear-gradient(125deg, var(--glass-shine), transparent 29%, transparent 74%, var(--glass-shine)),
+    var(--glass-base);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-bevel);
+}
+
+/* The shell inherits the window tint through --glass-base. Its controls share a neutral surface. */
+:root .theme-studio {
+  --editorBgColor: var(--glass-panel);
+}
+:root:not([data-glass-surface]) .theme-studio,
+:root[data-glass-inactive][data-glass-surface="acrylic"] .theme-studio {
+  --glass-base: var(--glass-solid);
+}
+:root .theme-studio .tools { background: var(--glass-panel); }
+:root :is(.theme-studio, .mt-floating-surface) select:not(.themed-select) option {
+  --editorBgColor: var(--glass-solid);
+}
+
+:root :is(.theme-sample, .recent-files-projects, .editor-workspace, .editor-workspace-root, .editor-with-tabs, .source-code,
+  .split-view > .split-preview-pane, .document-body, .document-loading, .title-bar-editor-bg) {
+  background: transparent;
+}
+
+:root .title-bar-editor-bg .title-bar:is(.has-menubar, .native-menubar) {
+  color: var(--glass-ink);
+  background: linear-gradient(165deg, var(--glass-shine), transparent 55%), var(--glass-panel);
+  box-shadow: var(--glass-bevel);
+}
+:root .title-bar-editor-bg.full-screen .title-bar,
+:root .application-menu-popup {
+  color: var(--glass-ink);
+  background: linear-gradient(140deg, var(--glass-shine), transparent 52%), var(--glass-tint);
+  box-shadow: var(--glass-bevel), 0 10px 28px rgb(5 15 34 / 17%), 0 2px 6px rgb(5 15 34 / 10%);
+  border-color: var(--glass-edge);
+}
+:root[data-glass-surface]:not([data-glass-preview]) .title-bar-editor-bg.full-screen .title-bar {
+  backdrop-filter: blur(22px) saturate(1.28);
+}
+@media (forced-colors: none) {
+  /* A single filter can leave glyphs legible beneath the menu. */
+  :root[data-glass-surface]:not([data-glass-preview]) .application-menu-surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 10px;
+    backdrop-filter: blur(12px);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) :is(.mind-map-view, .pref-sidebar .stargazer-entry, .sync-settings) {
+    --editorBgColor: var(--glass-overlay);
+    --floatBgColor: var(--glass-overlay);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) :is(.mind-map-view, .mind-map-view .leaf .node-label) {
+    background-color: transparent;
+  }
+  :root .mind-map-view .root .node-label {
+    color: var(--buttonPrimaryFontColor);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) .mind-map-view :is(.map-tools, .back) {
+    backdrop-filter: blur(16px);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) .sync-settings {
+    --surface: var(--glass-overlay);
+    --soft: var(--glass-panel);
+    --editorColor70: var(--glass-secondary);
+    --el-fill-color-blank: var(--glass-panel);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) .sync-settings :is(option, .el-switch__action) {
+    --editorBgColor: var(--buttonPrimaryFontColor);
+  }
+}
+:root .application-menubar .application-menubar__item { border-radius: 8px; }
+:root .application-menubar .application-menubar__item:not(:disabled):hover {
+  background: var(--glass-rim);
+}
+:root .application-menubar .application-menubar__item:not(:disabled):is(.is-open, :active),
+:root .application-menu-popup .menu-row.selected {
+  color: var(--glass-bright);
+  background: linear-gradient(132deg, var(--glass-rim), transparent 75%), var(--themeColor10);
+  box-shadow: var(--glass-bevel), inset 0 0 0 1px var(--glass-edge);
+}
+:root .application-menu-popup kbd { color: var(--glass-secondary); }
+:root .application-menu-popup .menu-row:disabled { color: var(--glass-muted); }
+:root .application-menu-popup .menu-separator { border-color: var(--glass-edge); }
+
+/* The picker iframe shares the tint already painted by the editor behind it. */
+:root body.picker-preview { background: transparent !important; }
+:root body.picker-preview .sample-level { opacity: 1; color: var(--glass-secondary); }
+:root .theme-sample :is(header, .sample-tab, footer) { background: var(--glass-panel); }
+
+:root :is(.title-bar-editor-bg, .side-bar) {
+  --editorColor: var(--glass-ink);
+}
+
+:root :is(.pref-sidebar, .side-bar-pane, .bottom-controls.bar, .top-format-controls, .editor-tabs, .editor-tabs.is-multi-pane) {
+  background: var(--glass-panel);
+  box-shadow: var(--glass-bevel);
+}
+
+:root .editor-tabs .tabs-container > li.active::before,
+:root .pref-sidebar .category .item.active,
+:root[data-glass-surface]:not([data-glass-preview]) .side-bar-pane .project-root:is(:hover, :focus-visible),
+:root .side-bar-pane .side-bar-file.active {
+  background: linear-gradient(128deg, var(--glass-rim), transparent 66%), var(--themeColor10);
+  border-radius: 8px;
+  box-shadow: var(--glass-bevel), inset 0 0 0 1px var(--glass-edge), 0 2px 6px rgb(0 17 40 / 6%);
+}
+
+:root .pref-sidebar .category .item.active::before { background: transparent; }
+:root .pref-sidebar .category .item.active { color: var(--glass-bright); }
+:root .pref-container .frameless-titlebar-close:not(:hover) svg { fill: var(--glass-ink); }
+:root .mu-container .mu-paragraph { color: var(--editorColor); }
+:root .mu-container .mu-block-quote .mu-paragraph { color: var(--glass-secondary); }
+
+/* Custom floating controls opt in with .mt-floating-surface. Native and Element Plus
+   surfaces get the same palette even when teleported outside the window shell. */
+:root :is(.mt-floating-surface, [popover], .el-dialog, .el-message-box, dialog:modal, .el-popover, .el-select__popper,
+  .top-format-toolbar, .emoji-picker, .drawing-workspace, .mu-float-wrapper, .search-bar,
+  .pref-content, .document-chat, .editor-tabs) {
+  --editorBgColor: var(--glass-panel);
+  --sideBarBgColor: var(--glass-panel);
+  --el-fill-color-blank: var(--glass-panel);
+  --el-bg-color-overlay: var(--glass-overlay);
+  --floating-primary-ink: var(--buttonPrimaryFontColor);
+}
+:root .drawing-workspace { background: transparent; }
+:root :is(.mt-floating-surface, [popover], dialog:modal:not(.plugin-gallery), .el-dialog, .el-popover.el-popper,
+  .el-message-box, .el-dropdown-menu, .el-select__popper, .pref-dropdown, .mu-float-wrapper,
+  .command-palette .search-wrapper, .emoji-picker) {
+  --el-bg-color: var(--glass-overlay);
+  --el-text-color-primary: var(--glass-ink);
+  --el-text-color-regular: var(--glass-secondary);
+  --el-dialog-bg-color: var(--glass-overlay);
+  color: var(--glass-ink);
+  background: linear-gradient(145deg, var(--glass-shine), transparent 43%), var(--glass-overlay);
+  backdrop-filter: var(--glass-blur, none);
+  &:not(.mt-floating-surface, [popover]) {
+    border: 1px solid var(--glass-edge);
+    border-radius: 15px;
+    box-shadow: var(--glass-bevel), 0 20px 60px rgb(4 13 35 / 22%), 0 3px 10px rgb(4 13 35 / 8%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --maskColor: light-dark(rgb(222 237 250 / 46%), rgb(20 42 66 / 52%)); }
+}
+@media (forced-colors: none) {
+  :root :is(.el-overlay, .image-viewer),
+  :root dialog:modal::backdrop {
+    background: var(--maskColor);
+    @media (prefers-reduced-transparency: no-preference) {
+      backdrop-filter: var(--glass-blur, blur(6px));
+    }
+  }
+  :root .image-viewer :is(.icon-close, .media-viewer-toolbar) {
+    color: var(--glass-ink);
+    background: var(--glass-tint);
+    box-shadow: var(--glass-bevel), 0 2px 8px var(--glass-shadow);
+  }
+  :root .image-viewer .icon-close { border-radius: 50%; }
+  :root .media-viewer-toolbar button:not(.is-done) { color: inherit; }
+  :root .media-viewer-toolbar button:hover { background: var(--themeColor10); }
+  :root .media-viewer-toolbar .separator { background: var(--glass-edge); }
+  :root .image-viewer button:focus-visible { outline-color: var(--themeColor); }
+  :root[data-glass-surface]:not([data-glass-preview]) :is(.application-menu-popup, .el-dialog, .el-message-box,
+    dialog:modal:not(.plugin-gallery), .el-popover.sync-details, .el-popper.sync-popup) {
+    --editorBgColor: var(--glass-panel);
+    --floatBgColor: var(--glass-panel);
+    --el-fill-color-blank: var(--glass-panel);
+    background-color: var(--glass-overlay);
+    backdrop-filter: blur(22px);
+    /* The command palette draws its visible surface on the search box inside the dialog. */
+    &:where(.command-palette .el-dialog) { backdrop-filter: none; }
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) :is(.sync-popup, .sync-tools) {
+    --el-bg-color-overlay: var(--glass-overlay);
+    --el-fill-color-light: var(--editorColor10);
+    --el-border-color: var(--glass-edge);
+    --el-border-color-light: var(--glass-edge);
+    --el-border-color-lighter: var(--glass-edge);
+    --el-color-primary-light-9: var(--themeColor10);
+    --el-color-primary: var(--themeColor);
+  }
+  :root[data-glass-surface]:not([data-glass-preview]) .sync-popup .el-dropdown-menu {
+    background: transparent;
+    box-shadow: none;
+    border: none;
+  }
+}
+
+:root .theme-picker, :root .theme-picker-notice {
+  --paper: var(--glass-panel);
+  --wash: var(--themeColor10);
+  --secondary: var(--glass-secondary);
+  --line: var(--glass-edge);
+}
+:root .theme-picker > aside.theme-sidebar { background: var(--glass-panel); }
+:root .theme-picker :is(.transfer, .update-banner, .bulk-actions button, .filters button[aria-pressed="true"]) {
+  background: linear-gradient(145deg, var(--glass-shine), transparent 55%), var(--glass-panel);
+  box-shadow: var(--glass-bevel), inset 0 0 0 1px var(--glass-edge);
+}
+:root .theme-picker .transfer { font-variant-numeric: tabular-nums; }
+:root .theme-picker .transfer progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--themeColor), var(--glass-sky));
+  border-radius: inherit;
+}
+:root .theme-picker :is(.theme-sources button, .filters button, .bulk-actions button, .compare[aria-pressed="false"]):enabled:hover {
+  background: linear-gradient(160deg, var(--glass-rim), transparent 80%), var(--themeColor10);
+}
+:root .theme-picker .compare:is(:enabled:hover, :focus-visible, [aria-pressed="true"]) {
+  box-shadow: var(--glass-bevel), inset 0 0 0 1px var(--themeColor20);
+}
+:root .theme-picker button.compare[aria-pressed="true"] {
+  background: var(--themeColor20);
+  color: var(--glass-bright);
+}
+:root .editor-container .bottom-controls { --control-opacity: 1; color: var(--glass-secondary); }
+:root .editor-container .theme-picker-trigger { color: var(--glass-secondary); opacity: 1; }
+:root .theme-picker-trigger:is(:hover, :focus-visible, [aria-expanded="true"]) { color: var(--themeColor); }
+:root :is(.el-dialog__title, .el-message-box__title, .el-dialog__body, .pref-container .notes) { color: var(--glass-ink); }
+:root .command-palette ul.commands li:is(.group-header, :hover),
+:root .command-palette ul.commands li span:is(.detail, .shortcut),
+:root .command-palette .no-results,
+:root .pref-autocomplete li,
+:root .bottom-controls .document-statistics-trigger {
+  opacity: 1;
+}
+:root .command-palette :is(.detail, .shortcut, .group-header) { color: var(--glass-secondary); }
+:root .pref-container :is(.theme-mode, .theme-card, .effects-card) { background-color: var(--glass-panel); }
+
+:root .editor-tabs.is-multi-pane.is-inactive-pane .tabs-container > li.active::before {
+  background: linear-gradient(128deg, var(--glass-rim), transparent 66%), var(--glass-panel);
+}
+:root ::-webkit-scrollbar,
+:root ::-webkit-scrollbar-track { background: transparent; }
+:root ::-webkit-scrollbar-thumb { background: var(--glass-edge); border-radius: 12px; }
+:root ::-webkit-scrollbar-thumb:hover { background: var(--themeColor50); }
+
+:root select.themed-select::picker(select),
+:root :is(.mt-icon-tooltip, .pane-actions-menu, .search-bar, .search-bar .jump-panel,
+  .top-format-palette, .top-format-toolbar .overflow-panel, .toolbar-font-size .size-panel,
+  .code-block-theme-menu, .drawing-document-panel, .heading-link-picker, .theme-picker .decision, .theme-picker-notice) {
+  background: linear-gradient(145deg, var(--glass-shine), transparent 50%), var(--glass-overlay);
+  border-color: var(--glass-edge);
+  color: var(--glass-ink);
+  box-shadow: var(--glass-bevel), 0 9px 30px rgb(4 13 35 / 15%);
+  backdrop-filter: var(--glass-blur, none);
+}
+
+:root .pref-container :is(.theme-slot, .theme-mode-segments, .compact-limits input,
+  .pref-keybindings .footer, .system-prompt textarea, .pref-spellchecker .el-table),
+:root .search-bar .input-wrapper {
+  background: var(--glass-panel);
+}
+:root .pref-container .pref-spellchecker :is(.el-table__expanded-cell, .el-table th, .el-table tr) {
+  background: transparent;
+}
+@media (forced-colors: none) {
+  :root .document-statistics {
+    --editorColor30: color-mix(in srgb, var(--glass-ink) 38%, transparent);
+    --floatHoverColor: var(--themeColor10);
+  }
+  :root .document-statistics :is(.document-statistics__heading, .document-statistics__icon, .image-details strong) {
+    color: var(--themeColor);
+  }
+  :root .document-statistics__metric input:checked::after { border-color: var(--buttonPrimaryFontColor); }
+  :root :is(.document-statistics__encoding select, .image-details .el-button, .drawing-toolbar .el-button:not(.el-button--primary)) {
+    border-radius: 8px;
+    background-image: linear-gradient(145deg, var(--glass-shine), transparent 60%);
+    box-shadow: var(--glass-bevel);
+  }
+  :root .el-switch .el-switch__core { border: 1px solid transparent; }
+  :root :is(.theme-picker .sample-toggle[aria-checked] .switch-track, .el-switch .el-switch__core, .theme-effects .effects-toggle span) {
+    background: linear-gradient(155deg, var(--glass-rim), transparent 60%),
+      light-dark(rgb(52 82 111 / 45%), rgb(170 206 239 / 30%));
+    box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 3px rgb(6 27 51 / 24%), 0 1px var(--glass-rim);
+  }
+  :root :is(.theme-picker .sample-toggle[aria-checked="true"] .switch-track,
+    .el-switch.is-checked .el-switch__core, .theme-effects .effects-toggle[aria-checked="true"] span) {
+    background-color: color-mix(in srgb, var(--themeColor) 76%, transparent);
+  }
+  :root .theme-picker .switch-track::before,
+  :root .el-switch .el-switch__action,
+  :root .theme-effects .effects-toggle[aria-checked] span::before {
+    background: radial-gradient(circle at 35% 24%, white 12%, #e7f6ff 50%, #a8cee7);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 72%), 0 1px 3px rgb(6 22 42 / 45%);
+  }
+}
+@container (height < 500px) {
+  :root .theme-picker > .theme-sidebar > header {
+    background: transparent;
+    backdrop-filter: blur(16px);
+  }
+}
+:root .theme-picker .theme-row {
+  background: color-mix(in srgb, var(--glass-panel), var(--glass-tint) 12%);
+  box-shadow: inset 0 1px var(--glass-shine);
+}
+:root .theme-picker .theme-row:is(:hover, :has(> .theme-option[aria-pressed="true"])) {
+  background: color-mix(in srgb, var(--glass-panel), var(--glass-tint) 36%);
+  box-shadow: var(--glass-bevel);
+}
+:root .theme-picker .theme-row.previewing { border-color: var(--themeColor); }
+:root .theme-picker .theme-row > .update-theme {
+  background: color-mix(in srgb, var(--themeColor) 6%, var(--glass-tint) 56%);
+  border-color: var(--themeColor30);
+}
+:root .theme-picker .theme-row > .update-theme:hover:enabled {
+  background: var(--buttonPrimaryBgColor);
+  color: var(--buttonPrimaryFontColor);
+}
+
+@media (forced-colors: active) {
+  :root .application-menu-popup, :root .title-bar-editor-bg .title-bar:is(.has-menubar, .native-menubar) {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+  :root .application-menubar .application-menubar__item.is-open { outline: 2px solid Highlight; }
+  :root :is(.editor-container, .pref-container, .theme-studio) { background: Canvas; color: CanvasText; }
+}

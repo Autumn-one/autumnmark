@@ -1,0 +1,91 @@
+html, body, body.pdf-editor-theme {
+  min-height: 0;
+  height: auto;
+  margin: 0;
+}
+
+body {
+  display: flow-root;
+}
+
+*, *::before, *::after {
+  animation: none !important;
+  transition: none !important;
+  scrollbar-width: none;
+}
+
+.markdown-body pre,
+.markdown-body pre > code,
+.markdown-body .mu-export-code-line {
+  max-height: none !important;
+  overflow: visible !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal;
+}
+
+.markdown-body :is(table, .mu-table, .katex-display) {
+  overflow: visible !important;
+}
+
+.markdown-body :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+.markdown-body :is(img, video, svg) {
+  max-width: 100%;
+}
+
+body.code-image {
+  --image-padding: 24px;
+  --max-block-width: calc(1800px - 2 * var(--image-padding));
+  box-sizing: content-box;
+  width: max-content;
+  min-width: min(var(--block-width), var(--max-block-width));
+  max-width: var(--max-block-width);
+  padding: var(--image-padding);
+  background: var(--editorBgColor);
+}
+
+body.code-image:has(.mu-code-wrap) {
+  width: var(--block-width);
+}
+
+.code-image .editor-wrapper {
+  /* Compositing separately keeps Windows LCD subpixel colors out of the PNG. */
+  filter: opacity(1);
+}
+
+.code-image .mu-container {
+  container-type: normal;
+  max-width: none;
+  padding: 0;
+}
+
+.code-image .mu-container pre.mu-code-block {
+  margin: 0;
+}
+
+.code-image .mu-code-block > code.mu-code {
+  max-height: none;
+  overflow: visible;
+  white-space: pre-wrap;
+  counter-reset: mu-linenumber;
+}
+
+.code-image .mu-export-code-line {
+  position: relative;
+  display: block;
+  min-height: 1lh;
+}
+
+.code-image .mu-export-code-highlight {
+  background-color: var(--mu-code-line-highlight);
+}
+
+.code-image .mu-line-numbers-rows {
+  top: 0;
+  left: -2.5em;
+  text-indent: 0;
+  counter-reset: none;
+}

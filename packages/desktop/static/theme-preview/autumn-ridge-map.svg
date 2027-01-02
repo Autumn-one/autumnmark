@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="260" viewBox="0 0 680 260" role="img" aria-label="Autumn Ridge elevation profile from 720 m to 1140 m">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#192938"/>
+      <stop offset="52%" stop-color="#2c4a52"/>
+      <stop offset="100%" stop-color="#d8c39e"/>
+    </linearGradient>
+    <linearGradient id="farRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e6d68" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#2c4441" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="midRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#35584e"/>
+      <stop offset="100%" stop-color="#1f3a34"/>
+    </linearGradient>
+    <linearGradient id="nearRidge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#234239"/>
+      <stop offset="100%" stop-color="#162b26"/>
+    </linearGradient>
+    <linearGradient id="trailGlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f5d996"/>
+      <stop offset="55%" stop-color="#eab862"/>
+      <stop offset="100%" stop-color="#f7e4b4"/>
+    </linearGradient>
+    <clipPath id="frame">
+      <rect x="0" y="0" width="680" height="260" rx="12"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="680" height="260" fill="url(#sky)"/>
+
+    <!-- Subtle altitude gridlines -->
+    <g stroke="#f6edd9" stroke-opacity="0.14" stroke-dasharray="3 5" stroke-width="1">
+      <line x1="24" y1="68" x2="656" y2="68"/>
+      <line x1="24" y1="126" x2="656" y2="126"/>
+      <line x1="24" y1="184" x2="656" y2="184"/>
+    </g>
+
+    <!-- Constellation arc and twilight stars -->
+    <g stroke="#f7e4b4" stroke-opacity="0.34" stroke-width="1" fill="none">
+      <polyline points="86,44 134,30 182,42 222,26 266,46"/>
+      <path d="M474 48 A44 44 0 0 1 552 38" stroke-dasharray="2 4"/>
+    </g>
+    <g fill="#fff5d8">
+      <circle cx="86" cy="44" r="1.8" opacity="0.9"/>
+      <circle cx="134" cy="30" r="2.2"/>
+      <circle cx="182" cy="42" r="1.6" opacity="0.85"/>
+      <circle cx="222" cy="26" r="2.1"/>
+      <circle cx="266" cy="46" r="1.5" opacity="0.8"/>
+      <circle cx="348" cy="34" r="1.3" opacity="0.65"/>
+      <circle cx="412" cy="24" r="1.6" opacity="0.75"/>
+      <circle cx="474" cy="48" r="1.5" opacity="0.8"/>
+      <circle cx="628" cy="38" r="1.4" opacity="0.7"/>
+    </g>
+
+    <!-- Crescent moon halo -->
+    <circle cx="566" cy="52" r="24" fill="#f7e2aa" opacity="0.14"/>
+    <circle cx="566" cy="52" r="14" fill="#fae8b8"/>
+    <circle cx="572" cy="48" r="12" fill="#233b46"/>
+
+    <!-- Layered mountain ridgelines -->
+    <path d="M0 176 L72 134 L154 152 L252 96 L354 148 L452 104 L556 76 L632 108 L680 94 L680 260 L0 260 Z" fill="url(#farRidge)"/>
+    <path d="M0 198 L94 154 L198 188 L292 142 L396 174 L518 110 L612 132 L680 120 L680 260 L0 260 Z" fill="url(#midRidge)"/>
+
+    <!-- Winding creek descending from pass -->
+    <path d="M276 150 C268 172 288 184 274 206 C262 224 278 240 266 260" fill="none" stroke="#8eb8c0" stroke-width="7" stroke-linecap="round" opacity="0.62"/>
+    <path d="M276 150 C268 172 288 184 274 206 C262 224 278 240 266 260" fill="none" stroke="#d9eef2" stroke-width="1.5" stroke-dasharray="4 6" opacity="0.65"/>
+
+    <!-- Foreground ridge & pine silhouettes -->
+    <path d="M0 222 Q132 198 258 214 T520 196 T680 208 L680 260 L0 260 Z" fill="url(#nearRidge)"/>
+    <g fill="#162d27" opacity="0.88">
+      <polygon points="46,216 54,190 62,216"/>
+      <polygon points="60,218 66,198 72,218"/>
+      <polygon points="154,212 161,191 168,212"/>
+      <polygon points="444,202 452,178 460,202"/>
+      <polygon points="622,204 630,182 638,204"/>
+    </g>
+
+    <!-- Trail path across four waypoints -->
+    <path d="M96 168 C164 176 208 194 268 194 C326 194 358 178 416 176 C474 174 516 126 572 106" fill="none" stroke="url(#trailGlow)" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 5"/>
+
+    <!-- Waypoint markers -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" text-anchor="middle">
+      <!-- Stop A: 720 m -->
+      <circle cx="96" cy="168" r="10" fill="#182d28" stroke="#f5d996" stroke-width="2.4"/>
+      <text x="96" y="172" font-size="10" font-weight="700" fill="#fff5d8">A</text>
+      <rect x="66" y="132" width="60" height="22" rx="6" fill="#142329" fill-opacity="0.78" stroke="#f5d996" stroke-opacity="0.45"/>
+      <text x="96" y="147" font-size="11" font-weight="600" fill="#f7e8c3">720 m</text>
+
+      <!-- Stop B: 610 m -->
+      <circle cx="268" cy="194" r="10" fill="#182d28" stroke="#9ad0d9" stroke-width="2.4"/>
+      <text x="268" y="198" font-size="10" font-weight="700" fill="#e2f7fa">B</text>
+      <rect x="238" y="212" width="60" height="22" rx="6" fill="#142329" fill-opacity="0.82" stroke="#9ad0d9" stroke-opacity="0.48"/>
+      <text x="268" y="227" font-size="11" font-weight="600" fill="#dff5f8">610 m</text>
+
+      <!-- Stop C: 645 m -->
+      <circle cx="416" cy="176" r="10" fill="#182d28" stroke="#f5d996" stroke-width="2.4"/>
+      <text x="416" y="180" font-size="10" font-weight="700" fill="#fff5d8">C</text>
+      <rect x="386" y="140" width="60" height="22" rx="6" fill="#142329" fill-opacity="0.78" stroke="#f5d996" stroke-opacity="0.45"/>
+      <text x="416" y="155" font-size="11" font-weight="600" fill="#f7e8c3">645 m</text>
+
+      <!-- Stop D: 1140 m -->
+      <circle cx="572" cy="106" r="11" fill="#2c3322" stroke="#ffd982" stroke-width="2.6"/>
+      <text x="572" y="110" font-size="10" font-weight="700" fill="#fff7dc">D</text>
+      <rect x="536" y="68" width="72" height="22" rx="6" fill="#142329" fill-opacity="0.82" stroke="#ffd982" stroke-opacity="0.58"/>
+      <text x="572" y="83" font-size="11" font-weight="700" fill="#ffe6a3">1140 m</text>
+    </g>
+
+    <!-- Scale & compass badge -->
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#f3ebd8" opacity="0.85">
+      <text x="22" y="26">6.8 km · +530 m</text>
+      <line x1="22" y1="242" x2="94" y2="242" stroke="#f3ebd8" stroke-width="1.4"/>
+      <line x1="22" y1="238" x2="22" y2="246" stroke="#f3ebd8" stroke-width="1.4"/>
+      <line x1="94" y1="238" x2="94" y2="246" stroke="#f3ebd8" stroke-width="1.4"/>
+      <text x="102" y="246">1.0 km</text>
+      <text x="646" y="246" text-anchor="end">Bortle 3</text>
+    </g>
+  </g>
+  <rect x="0.5" y="0.5" width="679" height="259" rx="11.5" fill="none" stroke="#8aa09a" stroke-opacity="0.35"/>
+</svg>

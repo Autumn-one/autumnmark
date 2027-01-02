@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>AutumnMark</title>
+    <!-- https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; frame-src 'self' am-theme: am-pdf:;
+                  script-src 'self' 'wasm-unsafe-eval';
+                  style-src 'self' 'unsafe-inline';
+                  img-src * data: file: am-image: am-photo:;
+                  media-src 'self' data: blob: file: https: http:;
+                  font-src 'self' data:;
+                  "
+    />
+  </head>
+
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

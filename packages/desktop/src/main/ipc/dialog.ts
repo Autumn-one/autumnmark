@@ -1,0 +1,40 @@
+import { BrowserWindow, dialog, ipcMain } from 'electron'
+import log from 'electron-log'
+import { grantSelectedFile } from './fileAccess'
+import type { SaveDialogRequest } from '@shared/types/ipc'
+
+export const registerDialogHandlers = (): void => {
+  ipcMain.handle('mt::dialog::show-open-file', async(event, request: SaveDialogRequest) => {
+    const options: Electron.OpenDialogOptions = {
+      title: request?.title,
+      defaultPath: request?.defaultPath,
+      filters: request?.filters,
+      properties: ['openFile']
+    }
+    const win = BrowserWindow.fromWebContents(event.sender)
+    const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    const file = result.canceled ? null : (result.filePaths[0] ?? null)
+    if (file) await grantSelectedFile(event.sender, file, 'read')
+    return file
+  })
+  ipcMain.handle('mt::dialog::show-save', async(event, request: SaveDialogRequest) => {
+    try {
+      const options = {
+        title: request?.title,
+        defaultPath: request?.defaultPath,
+        filters: request?.filters
+      }
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const result = win
+        ? await dialog.showSaveDialog(win, options)
+        : await dialog.showSaveDialog(options)
+
+      const file = result.canceled ? null : (result.filePath ?? null)
+      if (file) await grantSelectedFile(event.sender, file, 'save')
+      return file
+    } catch (err) {
+      log.error('dialog.showSaveDialog failed:', err)
+      return null
+    }
+  })
+}

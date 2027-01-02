@@ -1,0 +1,175 @@
+.mu-compare {
+    --compare-edge: color-mix(in srgb, currentcolor 14%, transparent);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    color: var(--editor-color, inherit);
+    break-inside: avoid;
+    container-type: inline-size;
+    margin-block: 1em;
+}
+
+.mu-compare[hidden],
+.mu-read-only .mu-rich-bar[data-kind='compare'] {
+    display: none !important;
+}
+
+.mu-compare > figure.mu-compare-item {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+
+    background: color-mix(in srgb, currentcolor 4%, transparent);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px var(--compare-edge);
+}
+
+.mu-compare > .mu-compare-item > img {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0;
+
+    object-fit: contain;
+
+    pointer-events: none;
+    aspect-ratio: 3 / 2;
+}
+
+.mu-compare figcaption {
+    min-width: 0;
+    padding: 0.78em 1em;
+
+    font-weight: 500;
+    font-size: 0.86em;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.mu-compare figcaption:empty {
+    display: none;
+}
+
+.mu-compare-handle {
+    display: none;
+}
+
+@media screen {
+    .mu-rich-bar[data-kind='compare']:has(+ .mu-compare:not([hidden])) {
+        margin-inline-end: max(0px, 50% - 50vh);
+    }
+
+    .mu-editor:not(.mu-read-only) .mu-rich-bar[data-kind='compare'] + .mu-compare {
+        margin-block-start: 0.5em;
+    }
+
+    .mu-compare-ready {
+        gap: 0;
+        max-width: 100vh;
+        overflow: hidden;
+
+        background: color-mix(in srgb, currentcolor 5%, transparent);
+        border-radius: 14px;
+        box-shadow: inset 0 0 0 1px var(--compare-edge);
+        cursor: ew-resize;
+        isolation: isolate;
+
+        user-select: none;
+        touch-action: pan-y;
+        margin-inline: auto;
+    }
+
+    .mu-compare-ready > figure.mu-compare-item {
+        display: contents;
+    }
+
+    /* Clip both layers so a transparent or letterboxed image never reveals its counterpart. */
+    .mu-compare-ready > .mu-compare-item > img {
+        grid-area: 1 / 1 / 2 / -1;
+        height: 66.667cqi;
+
+        clip-path: inset(0 calc(100% - var(--mu-compare-position, 50%)) 0 0);
+    }
+
+    .mu-compare-ready > .mu-compare-item:nth-of-type(2) > img {
+        clip-path: inset(0 0 0 var(--mu-compare-position, 50%));
+    }
+
+    .mu-compare-ready figcaption {
+        grid-area: 2 / 1;
+        border-inline-end: 1px solid var(--compare-edge);
+    }
+
+    .mu-compare-ready .mu-compare-item:nth-of-type(2) > figcaption {
+        grid-column: 2;
+
+        text-align: end;
+        border-inline-end: 0;
+    }
+
+    .mu-compare-ready .mu-compare-handle {
+        position: relative;
+        z-index: 1;
+
+        display: block;
+        grid-area: 1 / 1 / 2 / -1;
+
+        outline: 0;
+    }
+
+    .mu-compare-handle::before {
+        position: absolute;
+        left: var(--mu-compare-position, 50%);
+
+        width: 2px;
+
+        background: white;
+        box-shadow: 0 0 5px rgb(0 0 0 / 40%);
+        transform: translateX(-50%);
+
+        content: '';
+        inset-block: 0;
+    }
+
+    .mu-compare-handle > svg {
+        position: absolute;
+        top: 50%;
+        left: clamp(24px, var(--mu-compare-position, 50%), 100% - 24px);
+
+        box-sizing: content-box;
+        padding: 8px;
+
+        color: #202c34;
+
+        background: rgb(255 255 255 / 92%);
+        border: 1px solid rgb(255 255 255 / 70%);
+        border-radius: 50%;
+        box-shadow: 0 2px 10px rgb(0 0 0 / 22%);
+        transform: translate(-50%, -50%);
+        backdrop-filter: blur(8px);
+    }
+
+    .mu-compare-handle:focus-visible > svg {
+        outline: 3px solid var(--mu-rich-accent);
+        outline-offset: 2px;
+    }
+
+    .mu-compare-dragging .mu-compare-handle > svg {
+        box-shadow:
+            0 0 0 5px rgb(255 255 255 / 24%),
+            0 2px 12px rgb(0 0 0 / 34%);
+    }
+}
+
+@media (forced-colors: active) {
+    .mu-compare-handle::before {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+
+    .mu-compare-handle:focus-visible > svg {
+        outline-color: Highlight;
+    }
+}

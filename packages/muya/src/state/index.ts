@@ -1,0 +1,199 @@
+import type { Doc, JSONOp, JSONOpList } from 'ot-json1';
+import type { IViewportOverlap } from '../block/scrollPage';
+import type { Muya } from '../muya';
+import type { TState } from './types';
+import * as json1 from 'ot-json1';
+import { deepClone } from '../utils';
+import { getTOC } from './getTOC';
+
+import { MarkdownToState } from './markdownToState';
+import StateToMarkdown from './stateToMarkdown';
+
+export function asDoc(state: readonly TState[] | TState): Doc {
+    // eslint-disable-next-line no-restricted-syntax
+    return state as unknown as Doc;
+}
+
+export function asState(doc: unknown): TState[] {
+    return doc as TState[];
+}
+
+class JSONState {
+    static invert(op: JSONOpList) {
+        return json1.type.invert(op);
+    }
+
+    static compose(op1: JSONOpList, op2: JSONOpList) {
+        return json1.type.compose(op1, op2);
+    }
+
+    static transform(
+        op: JSONOpList,
+        otherOp: JSONOpList,
+        type: 'left' | 'right',
+    ) {
+        return json1.type.transform(op, otherOp, type);
+    }
+
+    private _state: TState[] = [];
+
+    private _revision = 0;
+
+    constructor(private _muya: Muya, stateOrMarkdown: TState[] | string) {
+        this.setContent(stateOrMarkdown);
+    }
+
+    get revision() {
+        return this._revision;
+    }
+
+    /** Export underlying state array and revision without cloning for session hot-swapping. */
+    exportInternalState(): { state: TState[]; revision: number } {
+        return {
+            state: this._state,
+            revision: this._revision,
+        };
+    }
+
+    /** Swap underlying state array and revision in place, preserving JSONState object identity. */
+    importInternalState(snapshot: { state: TState[]; revision: number }): void {
+        this._state = snapshot.state;
+        this._revision = snapshot.revision;
+    }
+
+    /** Read-only candidate: owns inserted values, shares untouched subtrees. */
+    preview(op: JSONOp): readonly TState[] {
+        return op === null ? this._state : asState(json1.type.apply(asDoc(this._state), deepClone(op)));
+    }
+
+    /** Apply a complete operation exactly as supplied, without editing rules or events. */
+    apply(op: JSONOp) {
+        if (op === null)
+            return;
+        this._state = asState(this.preview(op));
+        this._revision += 1;
+    }
+
+    setContent(content: TState[] | string, overlap?: IViewportOverlap) {
+        if (typeof content === 'object')
+            this._setState(content, overlap);
+        else
+            this._setMarkdown(content);
+        this._revision += 1;
+    }
+
+    private _setState(state: TState[], overlap?: IViewportOverlap) {
+        if (overlap?.unchanged && !overlap.unit && overlap.unchanged.root === this._state) {
+            const { previous, next, unchanged: { count } } = overlap;
+            if (count > 0 && previous >= 0 && next >= 0 && previous + count <= this._state.length && next + count <= state.length) {
+                // History and the reference index retain the previous root by identity.
+                this._state = [
+                    ...deepClone(state.slice(0, next)),
+                    ...this._state.slice(previous, previous + count),
+                    ...deepClone(state.slice(next + count)),
+                ];
+                return;
+            }
+        }
+        this._state = deepClone(state);
+    }
+
+    private _setMarkdown(markdown: string) {
+        this._state = this.markdownToState(markdown);
+    }
+
+    markdownToState(markdown: string): TState[] {
+        return new MarkdownToState(this._muya.options).generate(markdown);
+    }
+
+    /**
+     * Build an invertible replacement operation; null means no change.
+     * Uses top-level replacements rather than moves; callers must rebuild the
+     * block tree instead of applying it through the incremental DOM walker.
+     */
+    buildReplaceOp(content: TState[] | string): JSONOp {
+        const prevState = this._state;
+        const nextState
+            = typeof content === 'string' ? this.markdownToState(content) : deepClone(content);
+
+        const components: JSONOpList[] = [];
+        const max = Math.max(prevState.length, nextState.length);
+
+        for (let i = 0; i < max; i++) {
+            if (i < prevState.length && i < nextState.length) {
+                if (
+                    JSON.stringify(prevState[i]) !== JSON.stringify(nextState[i])
+                ) {
+                    components.push(
+                        json1.replaceOp(
+                            [i],
+                            asDoc(prevState[i]),
+                            asDoc(nextState[i]),
+                        )!,
+                    );
+                }
+            }
+            else if (i < nextState.length) {
+                components.push(json1.insertOp([i], asDoc(nextState[i]))!);
+            }
+        }
+
+        // Remove surplus trailing blocks from the end so earlier indices stay
+        // stable while composing.
+        for (let i = prevState.length - 1; i >= nextState.length; i--)
+            components.push(json1.removeOp([i])!);
+
+        // Compose from null: an empty array is not a valid json1 identity operation.
+        let composed: JSONOp = null;
+        for (const component of components)
+            composed = json1.type.compose(composed, component);
+
+        return composed;
+    }
+
+    /**
+     * Complete logical state. Consumers must never mutate this tree.
+     * @internal
+     */
+    get rawState(): readonly TState[] {
+        return this._state;
+    }
+
+    getState(): TState[] {
+        return deepClone(this._state);
+    }
+
+    /** Top-level UTF-16 offsets include live empty blocks that a Markdown reparse can merge. */
+    getMarkdownWithBlockOffsets() {
+        const offsets: number[] = [];
+        const markdown = this.getMarkdownFromState(this._state, offsets);
+        return { markdown, offsets };
+    }
+
+    getMarkdown() {
+        return this.getMarkdownFromState(this._state);
+    }
+
+    private _markdownOptions() {
+        const { listIndentation, fancyLists } = this._muya.options;
+        return { listIndentation, fancyLists };
+    }
+
+    /** The host needs the previous Markdown and its serialization settings even after the first edit commits. */
+    captureMarkdown(): () => string {
+        const state = this._state;
+        const options = this._markdownOptions();
+        return () => new StateToMarkdown(options).generate(state);
+    }
+
+    getTOC() {
+        return getTOC(this._muya);
+    }
+
+    // Serialize supplied state without changing the live document.
+    getMarkdownFromState(state: TState[], offsets?: number[]): string {
+        return new StateToMarkdown(this._markdownOptions()).generate(state, offsets);
+    }
+}
+
+export default JSONState;

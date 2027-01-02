@@ -1,0 +1,209 @@
+import { escapeHTML, unescapeHTML } from '@muyajs/core'
+import academicTheme from '@/assets/themes/export/academic.theme.css?inline'
+import liberTheme from '@/assets/themes/export/liber.theme.css?inline'
+import { sanitize, EXPORT_DOMPURIFY_CONFIG, TOC_DOMPURIFY_CONFIG } from '../util/dompurify'
+
+export interface PdfCssOptions {
+  type?: string
+  pageMarginTop?: number
+  pageMarginRight?: number
+  pageMarginBottom?: number
+  pageMarginLeft?: number
+  fontFamily?: string
+  fontSize?: number
+  lineHeight?: number | string
+  autoNumberingHeadings?: boolean
+  showFrontMatter?: boolean
+  theme?: string | null
+  headerFooterFontSize?: number
+  [key: string]: unknown
+}
+
+export const getCssForOptions = async(options: PdfCssOptions, useEditorTheme = false): Promise<string> => {
+  const {
+    type,
+    pageMarginTop,
+    pageMarginRight,
+    pageMarginBottom,
+    pageMarginLeft,
+    fontFamily,
+    fontSize,
+    lineHeight,
+    autoNumberingHeadings,
+    showFrontMatter,
+    theme,
+    headerFooterFontSize
+  } = options
+  const isPrintable = type !== 'styledHtml' && type !== 'png'
+
+  let output = ''
+  if (isPrintable) {
+    output += `@media print{@page{
+      margin: ${pageMarginTop}mm ${pageMarginRight}mm ${pageMarginBottom}mm ${pageMarginLeft}mm;}`
+    // Keep a heading with the content that follows it, so a page never breaks
+    // immediately after a heading, and never split a multi-line heading (#3039).
+    output += 'h1,h2,h3,h4,h5,h6{break-after:avoid;break-inside:avoid;}'
+  }
+
+  if (autoNumberingHeadings) {
+    output += useEditorTheme
+      ? autoNumberingHeadingsCss.replace(/(h[2-6](?:\.nocount)?):before/g, '$1 > .mu-content::before')
+      : autoNumberingHeadingsCss
+  }
+
+  if (!showFrontMatter) {
+    output += 'pre.front-matter{display:none!important;}'
+  }
+
+  if (theme && theme !== 'default') {
+    if (theme === 'academic') {
+      output += academicTheme
+    } else if (theme === 'liber') {
+      output += liberTheme
+    } else {
+      const { userDataPath } = window.marktext!.paths as { userDataPath: string }
+      const themePath = window.path.join(userDataPath, 'themes/export', theme)
+      if (await window.fileUtils.isFile(themePath)) {
+        try {
+          const buf = await window.fileUtils.readFile(themePath)
+          const themeCSS =
+            buf instanceof Uint8Array ? new TextDecoder('utf-8').decode(buf) : String(buf)
+          output += themeCSS
+        } catch {
+          // Export without the optional theme if it cannot be read.
+        }
+      }
+    }
+  }
+
+  // Font options. Emitted AFTER the theme CSS so the "Overwrite theme font"
+  // settings win the cascade: a selected export theme also sets `.markdown-body`
+  // font-size/line-height/font-family, and at equal specificity the later rule
+  // wins — so the user's override must come last to actually override the theme.
+  output += '.markdown-body{'
+  if (fontFamily) {
+    output += `font-family:${NOTATION_FONT_FAMILIES},"${fontFamily}",${FALLBACK_FONT_FAMILIES};`
+    output = `.hf-container{font-family:${NOTATION_FONT_FAMILIES},"${fontFamily}",${FALLBACK_FONT_FAMILIES};}${output}`
+  }
+  if (fontSize) {
+    output += `font-size:${fontSize}px;`
+  }
+  if (lineHeight) {
+    output += `line-height:${lineHeight};`
+  }
+  output += '}'
+
+  if (useEditorTheme) {
+    if (fontSize) output += `body.pdf-editor-theme{--mu-font-size:${fontSize}px;}`
+    if (lineHeight) output += `body.pdf-editor-theme{--mu-line-height:${lineHeight};}`
+    output += '.pdf-editor-theme .markdown-body .mu-paragraph{'
+    if (fontSize) output += `font-size:${fontSize}px!important;`
+    if (lineHeight) output += `line-height:${lineHeight}!important;`
+    output += '}'
+    if (fontFamily) {
+      output += `.pdf-editor-theme .markdown-body :is(.mu-paragraph, .mu-atx-heading){font-family:${NOTATION_FONT_FAMILIES},"${fontFamily}",${FALLBACK_FONT_FAMILIES}!important;}`
+    }
+  }
+
+  if (headerFooterFontSize) {
+    output += `.page-header .hf-container,
+    .page-footer-fake .hf-container,
+    .page-footer .hf-container {
+      font-size: ${headerFooterFontSize}px;
+    }`
+  }
+
+  if (isPrintable) {
+    output += '}'
+  }
+  return unescapeHTML(sanitize(escapeHTML(output), EXPORT_DOMPURIFY_CONFIG))
+}
+
+export interface TocEntry {
+  lvl: number
+  content: string
+  contentHtml?: string
+  slug: string
+}
+
+export interface HtmlTocOptions {
+  tocIncludeTopHeading?: boolean
+  tocTitle?: string
+  dark?: boolean
+  [key: string]: unknown
+}
+
+// Exported inline diffs depend on .idiff styles; other source classes are removed before sanitizing.
+const EXPORT_TOC_LABEL_CONFIG = {
+  ...TOC_DOMPURIFY_CONFIG,
+  ALLOWED_TAGS: [...TOC_DOMPURIFY_CONFIG.ALLOWED_TAGS, 'ins'],
+  ALLOWED_ATTR: ['class']
+}
+
+const getTocLabel = ({ content, contentHtml }: TocEntry): string => {
+  if (contentHtml === undefined) return escapeHTML(content)
+
+  const template = document.createElement('template')
+  template.innerHTML = contentHtml
+  for (const image of template.content.querySelectorAll('img')) {
+    image.replaceWith(document.createTextNode(image.getAttribute('alt') ?? ''))
+  }
+  for (const math of template.content.querySelectorAll('.katex')) {
+    math.replaceWith(document.createTextNode(math.getAttribute('aria-label') ?? math.textContent ?? ''))
+  }
+  for (const element of template.content.querySelectorAll('[class]')) {
+    const diffClass = element.matches('ins.idiff.addition')
+      ? 'idiff addition'
+      : element.matches('del.idiff.deletion') ? 'idiff deletion' : ''
+    element.removeAttribute('class')
+    if (diffClass) element.className = diffClass
+  }
+  return sanitize(template.innerHTML, EXPORT_TOC_LABEL_CONFIG)
+}
+
+export const getHtmlToc = (toc: readonly TocEntry[], options: HtmlTocOptions = {}): string => {
+  const parents: number[] = []
+  const parts: string[] = []
+  for (const [index, entry] of toc.entries()) {
+    const { lvl, slug } = entry
+    while (parents.length && lvl <= parents[parents.length - 1]) {
+      parents.pop()
+      parts.push('</ul></li>')
+    }
+    if (!options.tocIncludeTopHeading && lvl <= 1) continue
+    parts.push(`<li class="toc-item"><span class="toc-row"><a class="toc-h${lvl}" href="#${escapeHTML(slug)}">${getTocLabel(entry)}</a></span>`)
+    // A skipped H1 between sections must not make the next heading a child of this one.
+    if (toc[index + 1]?.lvl > lvl) {
+      parents.push(lvl)
+      parts.push('<ul class="toc-children">')
+    } else {
+      parts.push('</li>')
+    }
+  }
+  if (!parts.length) return ''
+  parts.push('</ul></li>'.repeat(parents.length))
+
+  const title = options.tocTitle || 'Table of Contents'
+  const classes = ['toc-container']
+  if (options.dark) classes.push('toc-night')
+  if (/^目[录錄]$/.test(title)) classes.push('toc-bilingual')
+  const html = `<div class="${classes.join(' ')}"><p class="toc-title"><span>${escapeHTML(title)}</span></p><ul class="toc-list">${parts.join('')}</ul></div>`
+  return sanitize(html, EXPORT_DOMPURIFY_CONFIG)
+}
+
+// Don't use "Noto Color Emoji" because it will result in PDF files with multiple MB and weird looking emojis.
+const FALLBACK_FONT_FAMILIES =
+  '"Open Sans","Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji"'
+const NOTATION_FONT_FAMILIES = '"Noto Music","Noto Sans Math"'
+
+const autoNumberingHeadingsCss = `body {counter-reset: h2}
+h2 {counter-reset: h3}
+h3 {counter-reset: h4}
+h4 {counter-reset: h5}
+h5 {counter-reset: h6}
+h2:before {counter-increment: h2; content: counter(h2) ". "}
+h3:before {counter-increment: h3; content: counter(h2) "." counter(h3) ". "}
+h4:before {counter-increment: h4; content: counter(h2) "." counter(h3) "." counter(h4) ". "}
+h5:before {counter-increment: h5; content: counter(h2) "." counter(h3) "." counter(h4) "." counter(h5) ". "}
+h6:before {counter-increment: h6; content: counter(h2) "." counter(h3) "." counter(h4) "." counter(h5) "." counter(h6) ". "}
+h2.nocount:before, h3.nocount:before, h4.nocount:before, h5.nocount:before, h6.nocount:before { content: ""; counter-increment: none }`

@@ -1,0 +1,338 @@
+<template>
+  <div class="pref-general">
+    <h4 v-if="!embedded">
+      {{ t('preferences.general.title') }}
+    </h4>
+    <compound v-if="show('language')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.language.title') }}
+        </h6>
+      </template>
+      <template #children>
+        <cur-select
+          id="setting-language"
+          :description="preferenceLabel('language')"
+          :value="language"
+          :options="getLanguageOptions()"
+          :on-change="(value) => onSelectChange('language', value)"
+        />
+      </template>
+    </compound>
+    <update-settings v-if="show('updates')" />
+    <recovery-settings
+      v-if="show('recovery')"
+      :value="preferenceStore"
+      :update="updateRecoveryPreferences"
+      :choose-directory="chooseRecoveryDirectory"
+      @persisted="acceptRecoveryPreferences"
+    />
+    <compound v-if="show('opening')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.openingMode') }}
+        </h6>
+      </template>
+      <template #children>
+        <cur-select
+          id="setting-defaultOpenMode"
+          :description="preferenceLabel('defaultOpenMode')"
+          :notes="preferenceNotes('defaultOpenMode')"
+          :value="defaultOpenMode"
+          :options="[
+            { label: t('readingMode.edit'), value: 'edit' },
+            { label: t('readingMode.title'), value: 'read' }
+          ]"
+          :on-change="(value) => onSelectChange('defaultOpenMode', value)"
+        />
+        <bool
+          id="setting-switchTabOnPress"
+          :description="preferenceLabel('switchTabOnPress')"
+          :notes="preferenceNotes('switchTabOnPress')"
+          :bool="switchTabOnPress"
+          :on-change="(value) => onSelectChange('switchTabOnPress', value)"
+        />
+        <bool
+          id="setting-openFilesInNewWindow"
+          :description="preferenceLabel('openFilesInNewWindow')"
+          :notes="preferenceNotes('openFilesInNewWindow')"
+          :bool="openFilesInNewWindow"
+          :on-change="(value) => onSelectChange('openFilesInNewWindow', value)"
+        />
+        <bool
+          id="setting-openFolderInNewWindow"
+          :description="preferenceLabel('openFolderInNewWindow')"
+          :notes="preferenceNotes('openFolderInNewWindow')"
+          :bool="openFolderInNewWindow"
+          :on-change="(value) => onSelectChange('openFolderInNewWindow', value)"
+        />
+        <bool
+          id="setting-openFilesInPreviewMode"
+          :description="preferenceLabel('openFilesInPreviewMode')"
+          :bool="openFilesInPreviewMode"
+          :on-change="(value) => onSelectChange('openFilesInPreviewMode', value)"
+        />
+      </template>
+    </compound>
+    <compound v-if="show('save')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.autoSave.title') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-autoSave"
+          :description="preferenceLabel('autoSave')"
+          :bool="autoSave"
+          :on-change="(value) => onSelectChange('autoSave', value)"
+        />
+        <range
+          id="setting-autoSaveDelay"
+          :description="preferenceLabel('autoSaveDelay')"
+          :value="autoSaveDelay"
+          :min="1000"
+          :max="10000"
+          unit="ms"
+          :step="100"
+          :on-change="(value) => onSelectChange('autoSaveDelay', value)"
+        />
+      </template>
+    </compound>
+    <version-settings v-if="show('versions')" />
+
+    <compound v-if="show('windowAppearance')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.window.title') }}
+        </h6>
+      </template>
+      <template #children>
+        <cur-select
+          v-if="!isMac"
+          id="setting-titleBarStyle"
+          :description="preferenceLabel('titleBarStyle')"
+          :notes="preferenceNotes('titleBarStyle')"
+          :value="titleBarStyle"
+          :options="getTitleBarStyleOptions()"
+          :on-change="(value) => onSelectChange('titleBarStyle', value)"
+        />
+        <bool
+          id="setting-showStargazerBadge"
+          :description="preferenceLabel('showStargazerBadge')"
+          :notes="preferenceNotes('showStargazerBadge')"
+          :bool="showStargazerBadge"
+          :on-change="(value) => onSelectChange('showStargazerBadge', value)"
+        />
+        <bool
+          id="setting-hideScrollbar"
+          :description="preferenceLabel('hideScrollbar')"
+          :bool="hideScrollbar"
+          :on-change="(value) => onSelectChange('hideScrollbar', value)"
+        />
+        <cur-select
+          id="setting-zoom"
+          :description="preferenceLabel('zoom')"
+          :value="zoom"
+          :options="zoomOptions"
+          :on-change="(value) => onSelectChange('zoom', value)"
+        />
+      </template>
+    </compound>
+
+    <compound v-if="show('navigation')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.sidebar.title') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-openedFilesInSidebar"
+          :description="preferenceLabel('openedFilesInSidebar')"
+          :bool="openedFilesInSidebar"
+          :on-change="(value) => onSelectChange('openedFilesInSidebar', value)"
+        />
+        <bool
+          id="setting-autoRevealInSidebar"
+          :description="preferenceLabel('autoRevealInSidebar')"
+          :bool="autoRevealInSidebar"
+          :on-change="(value) => onSelectChange('autoRevealInSidebar', value)"
+        />
+
+        <exclude-patterns
+          id="setting-treePathExcludePatterns"
+          :value="preferenceStore.treePathExcludePatterns"
+          :update="updateExcludePatterns"
+          @persisted="acceptRecoveryPreferences"
+        />
+
+        <cur-select
+          id="setting-fileSortBy"
+          :description="preferenceLabel('fileSortBy')"
+          :value="fileSortBy"
+          :options="getFileSortByOptions()"
+          :on-change="(value) => onSelectChange('fileSortBy', value)"
+        />
+        <cur-select
+          id="setting-fileSortOrder"
+          :description="preferenceLabel('fileSortOrder')"
+          :value="fileSortOrder"
+          :options="getFileSortOrderOptions(String(fileSortBy))"
+          :on-change="(value) => onSelectChange('fileSortOrder', value)"
+        />
+      </template>
+    </compound>
+
+    <compound v-if="show('outline')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.outline') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-wordWrapInToc"
+          :description="preferenceLabel('wordWrapInToc')"
+          :bool="wordWrapInToc"
+          :on-change="(value) => onSelectChange('wordWrapInToc', value)"
+        />
+      </template>
+    </compound>
+
+    <!-- Keep status readable independently of the disabled conversion switch. -->
+    <compound v-if="show('pandoc')">
+      <template #head>
+        <h6 class="title">
+          {{ t('preferences.general.pandoc.title') }}
+        </h6>
+      </template>
+      <template #children>
+        <bool
+          id="setting-showPandocConvert"
+          :description="preferenceLabel('showPandocConvert')"
+          :detailed-description="t('preferences.general.pandoc.detailedDescription')"
+          :bool="showPandocConvert"
+          :disable="pandocDisabled"
+          :on-change="(value) => onSelectChange('showPandocConvert', value)"
+        />
+        <command-detection
+          :state="pandocDetectionState"
+          :message="pandocStatus"
+          @check="probePandoc"
+        />
+      </template>
+    </compound>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { preferenceLabel, preferenceNotes } from '@/prefComponents/registry'
+
+import { computed, onMounted, ref } from 'vue'
+import RecoverySettings from './recoverySettings.vue'
+import VersionSettings from './versionSettings.vue'
+import UpdateSettings from './updateSettings.vue'
+import ExcludePatterns from './excludePatterns.vue'
+import type { UserPreferences, RecoveryPreferences } from '@shared/types/preferences'
+import { storeToRefs } from 'pinia'
+import { useI18n } from 'vue-i18n'
+import { usePreferencesStore } from '@/store/preferences'
+import type { PreferencesState } from '@/store/preferences'
+import Compound from '../common/compound/index.vue'
+import CommandDetection from '../common/commandDetection.vue'
+import type { CommandDetectionState } from '../common/types'
+import Range from '../common/range/index.vue'
+import CurSelect from '../common/select/index.vue'
+import Bool from '../common/bool/index.vue'
+import { pandocSwitchState } from './pandoc'
+import type { PandocCommandInfo } from '@shared/types/pandoc'
+import { isMac } from '@/util'
+
+import {
+  getTitleBarStyleOptions,
+  zoomOptions,
+  getFileSortByOptions,
+  getFileSortOrderOptions,
+  getLanguageOptions
+} from './config'
+
+const props = withDefaults(defineProps<{ groups?: readonly string[]; embedded?: boolean }>(), {
+  groups: () => ['all'],
+  embedded: false
+})
+const show = (group: string): boolean => props.groups.includes('all') || props.groups.includes(group)
+
+const { t } = useI18n()
+const preferenceStore = usePreferencesStore()
+const acceptRecoveryPreferences = (preferences: UserPreferences): void => {
+  preferenceStore.SET_USER_PREFERENCE({ ...preferences })
+}
+const updateRecoveryPreferences = (patch: Partial<RecoveryPreferences>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
+const updateExcludePatterns = (patch: Pick<UserPreferences, 'treePathExcludePatterns'>) => window.electron.ipcRenderer.invoke('mt::preferences::update', patch)
+const chooseRecoveryDirectory = () => window.electron.ipcRenderer.invoke('mt::preferences::choose-directory')
+
+const {
+  defaultOpenMode,
+  autoSave,
+  autoSaveDelay,
+  titleBarStyle,
+  showStargazerBadge,
+  switchTabOnPress,
+  openFilesInNewWindow,
+  openFolderInNewWindow,
+  zoom,
+  hideScrollbar,
+  wordWrapInToc,
+  fileSortBy,
+  fileSortOrder,
+  language,
+  openedFilesInSidebar,
+  autoRevealInSidebar,
+  openFilesInPreviewMode,
+  showPandocConvert
+} = storeToRefs(preferenceStore)
+
+const pandocProbe = ref<PandocCommandInfo | null>(null)
+const isProbing = ref(false)
+const probeFailed = ref(false)
+const pandocDetectionState = computed<CommandDetectionState>(() => {
+  if (isProbing.value || !pandocProbe.value) return 'checking'
+  if (probeFailed.value) return 'failed'
+  return pandocProbe.value.command ? 'found' : 'not-found'
+})
+
+const pandocSwitch = computed(() => pandocSwitchState(pandocProbe.value, showPandocConvert.value))
+
+const pandocStatus = computed<string>(() => {
+  if (probeFailed.value) return t('preferences.commandDetection.failed')
+  const { note, path } = pandocSwitch.value
+  if (!note) return ''
+  return path ? t(note, { path }) : t(note)
+})
+
+const pandocDisabled = computed<boolean>(() => pandocSwitch.value.disabled)
+
+const probePandoc = async (): Promise<void> => {
+  if (isProbing.value) return
+  isProbing.value = true
+  probeFailed.value = false
+  try {
+    pandocProbe.value = await window.electron.ipcRenderer.invoke('mt::pandoc::command')
+  } catch {
+    probeFailed.value = true
+    pandocProbe.value = { command: null }
+  } finally {
+    isProbing.value = false
+  }
+}
+
+onMounted(async () => {
+  if (show('pandoc')) await probePandoc()
+})
+
+const onSelectChange = (type: keyof PreferencesState, value: unknown): void => {
+  preferenceStore.SET_SINGLE_PREFERENCE({ type, value })
+}
+
+</script>

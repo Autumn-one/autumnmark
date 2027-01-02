@@ -1,0 +1,38 @@
+name: 问题反馈 / 功能建议 (Bug / Feature / Suggestion)
+description: 反馈 Bug、提出功能需求或改进建议 / Report a bug, request a feature, or share a suggestion for AutumnMark
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前建议先在 [已有 Issues](https://github.com/Autumn-one/autumnmark/issues) 中搜索，避免重复反馈。支持中文或英文填写。
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 发生了什么 / 功能或建议描述 (Description)
+      description: 请描述你遇到的 Bug、需要的功能或改进建议。如有截图、报错信息、复现步骤或操作系统说明，可直接补充在此处。
+      placeholder: |
+        - Bug：发生了什么问题？如何复现？
+        - 功能 / 建议：希望新增或改进什么功能？使用场景是什么？
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: AutumnMark 版本号 (Version)
+      description: 可在菜单「关于 (About)」中查看当前版本。
+      placeholder: '例如 / e.g. 0.26.7'
+    validations:
+      required: true
+
+  - type: dropdown
+    id: distribution
+    attributes:
+      label: 安装版本还是便携版本 (Distribution Type)
+      description: Windows 安装程序 / macOS DMG / Linux deb·rpm·snap 请选「安装版」；ZIP / 7z / AppImage / tar.gz 请选「便携版」。
+      options:
+        - 安装版 (Installed)
+        - 便携版 (Portable)
+    validations:
+      required: true

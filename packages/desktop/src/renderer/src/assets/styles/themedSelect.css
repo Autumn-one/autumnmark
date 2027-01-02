@@ -1,0 +1,85 @@
+select.themed-select,
+select.themed-select::picker(select) {
+  appearance: base-select;
+}
+
+select.themed-select {
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+select.themed-select:focus-visible {
+  outline: 1px solid var(--themeColor);
+}
+
+select.themed-select::picker-icon {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin: -3px 4px 0 auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+select.themed-select:open::picker-icon {
+  margin-top: 3px;
+  transform: rotate(225deg);
+}
+
+select.themed-select::picker(select) {
+  min-width: max(anchor-size(width), 10em);
+  max-width: calc(100vw - 16px);
+  max-height: min(29em, 75vh);
+  margin-block: 6px;
+  padding: 5px;
+  border: 1px solid var(--floatBorderColor);
+  border-radius: 9px;
+  background: var(--floatBgColor);
+  color: var(--editorColor);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 15%);
+  scrollbar-width: thin;
+  scrollbar-color: var(--editorColor30) transparent;
+  overscroll-behavior: contain;
+}
+
+.themed-select option {
+  box-sizing: border-box;
+  gap: 12px;
+  min-height: 2.25em;
+  padding: 4px 9px;
+  border-radius: 5px;
+  font: inherit;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.themed-select option::checkmark {
+  order: 1;
+  margin-inline-start: auto;
+  color: var(--themeColor);
+  font-weight: 700;
+}
+
+.themed-select option:checked {
+  background: var(--themeColor10);
+  font-weight: 600;
+}
+
+.themed-select option:enabled:is(:hover, :focus-visible) {
+  background: var(--floatHoverColor);
+}
+
+.themed-select option:focus-visible {
+  outline: 1px solid var(--themeColor);
+  outline-offset: -1px;
+}
+
+.themed-select option:disabled {
+  color: var(--editorColor50);
+  cursor: default;
+}

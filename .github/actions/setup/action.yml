@@ -1,0 +1,67 @@
+name: Setup pnpm and Node.js
+description: Install pnpm, Node.js, and project dependencies (skips postinstall scripts)
+
+inputs:
+  node-version:
+    description: Node.js version to install
+    required: false
+    default: '22.21.1'
+  desktop-only:
+    description: Install workspace tooling and the desktop package with its dependencies
+    default: 'false'
+  build-ced:
+    description: Compile the charset detection addon for tests running under Node.js
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Install the Rust target for desktop builds and codec tests
+      if: inputs.desktop-only == 'true' || inputs.build-ced == 'true'
+      shell: bash
+      run: rustup target add wasm32-unknown-unknown
+
+    - name: Cache locked Windows glass dependencies
+      if: runner.os == 'Windows' && inputs.desktop-only == 'true'
+      uses: actions/cache@v6.1.0
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git/db/rustyfiles-*
+        key: windows-glass-${{ hashFiles('packages/desktop/build/windows/glass/Cargo.lock') }}
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@v6.1.0
+
+    - name: Install Node.js
+      uses: actions/setup-node@v7.1.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: 'pnpm'
+
+    - name: Install Dependencies
+      if: inputs.desktop-only != 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile --ignore-scripts
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+
+    - name: Install desktop build dependencies
+      if: inputs.desktop-only == 'true'
+      shell: bash
+      run: pnpm --filter . --filter 'marktext...' install --frozen-lockfile --ignore-scripts --prefer-offline
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+
+    - name: Build charset detection for Node.js
+      if: inputs.build-ced == 'true'
+      shell: bash
+      run: |
+        pnpm -C packages/desktop exec node <<'NODE'
+        const { execFileSync } = require('node:child_process')
+        const { dirname } = require('node:path')
+        const rebuild = dirname(require.resolve('@electron/rebuild'))
+        const nodeGyp = require.resolve('node-gyp/bin/node-gyp.js', { paths: [rebuild] })
+        const addon = dirname(require.resolve('ced/package.json'))
+        execFileSync(process.execPath, [nodeGyp, 'rebuild'], { cwd: addon, stdio: 'inherit' })
+        NODE

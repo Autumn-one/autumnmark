@@ -1,0 +1,151 @@
+.theme-effects {
+  --effects-indent: 49px;
+  margin-block: 20px 22px;
+  color: var(--editorColor);
+  font-size: 13px;
+  line-height: 1.55;
+
+  & h5 { margin: 0; font-size: 18px; font-weight: 600; }
+  & h6 { margin: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+  & p { margin: 0; font-size: 12px; color: var(--editorColor80); }
+  & :is(label, summary, input, button) { cursor: pointer; }
+  & :is(button, input):disabled, & label:has(:disabled) { opacity: .6; cursor: default; }
+  & :is(button, input, select, summary):focus-visible { outline: 2px solid var(--themeColor); outline-offset: 2px; }
+  & input { margin: 0; accent-color: var(--themeColor); }
+  & input:is([type=checkbox], [type=radio]) { width: 14px; height: 14px; flex: none; }
+  & .effects-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin: 17px 1px 8px;
+  }
+  & .effects-card {
+    padding-inline: 18px;
+    border: 1px solid var(--editorColor10);
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--editorBgColor), var(--floatBgColor) 55%);
+  }
+  & .effects-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding-block: 15px;
+  }
+  & .effects-icon {
+    width: 37px;
+    height: 37px;
+    padding: 8px;
+    box-sizing: border-box;
+    color: var(--themeColor);
+    background: var(--themeColor10);
+    border-radius: 10px;
+    flex: none;
+  }
+  & .effects-label {
+    flex: 1 1 145px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    & strong { font-size: 14px; font-weight: 600; }
+    & p { margin-top: 3px; }
+  }
+  & button.effects-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    color: var(--themeColor);
+    font: inherit;
+    border: 0;
+    background: none;
+    border-radius: 6px;
+    padding: 5px 7px;
+    min-width: 78px;
+    &:hover { background: var(--themeColor10); }
+    &.reset { font-size: 12px; color: var(--editorColor80); padding-block: 2px; }
+  }
+  & .effects-link svg, & .effects-card summary svg { height: 14px; width: 14px; flex: none; }
+  & .effects-link[aria-expanded=true] svg, & .effects-card details[open] > summary svg { transform: rotate(180deg); }
+  & button.effects-toggle {
+    display: inline-flex;
+    justify-content: flex-end;
+    background: none;
+    padding: 7px 0;
+    border: 0;
+    flex: none;
+    margin-inline-start: auto;
+    & span {
+      display: block;
+      width: 36px;
+      height: 21px;
+      padding: 3px;
+      box-sizing: border-box;
+      background: var(--editorColor30);
+      border-radius: 12px;
+      &::before {
+        display: block;
+        content: '';
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: white;
+      }
+    }
+    &[aria-checked=true] span {
+      background: var(--buttonPrimaryBgColor);
+      &::before { transform: translateX(15px); background: var(--buttonPrimaryFontColor); }
+    }
+  }
+  & .effects-drawer {
+    border-top: 1px solid var(--editorColor10);
+    margin-inline-start: var(--effects-indent);
+  }
+  & .effects-card summary:has(svg) {
+    display: flex;
+    list-style: none;
+    align-items: center;
+    gap: 9px;
+    padding: 11px 0;
+    & span { margin-inline-start: auto; font-size: 12px; color: var(--editorColor80); }
+    &:hover { color: var(--themeColor); }
+  }
+  & .effects-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr));
+    gap: 12px 18px;
+    padding: 12px 0 16px;
+    & label { display: flex; align-items: flex-start; gap: 8px; }
+    & input { margin-top: 3px; }
+    & small { display: block; font-size: 12px; margin-top: 3px; color: var(--editorColor80); }
+  }
+  & .gesture-hint { padding-block: 0; }
+}
+
+@media (max-height: 740px) {
+  .theme-effects {
+    margin-block: 12px;
+    & .effects-heading { margin-top: 12px; }
+    & .effects-row { padding-block: 11px; }
+    & .effects-card summary:has(svg) { padding-block: 9px; }
+  }
+}
+
+@container (max-width: 520px) {
+  .theme-effects {
+    --effects-indent: 0px;
+    & .effects-card { padding-inline: 12px; }
+    & .effects-row { gap: 8px; }
+    & .effects-label { flex-basis: 120px; }
+  }
+}
+
+@container (max-width: 380px) {
+  .theme-effects .effects-row:has(.effects-toggle) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    & .effects-toggle { grid-area: 1 / 3; }
+    & .effects-link { grid-area: 2 / 2 / 3 / 4; justify-self: start; padding-inline: 0; }
+  }
+}

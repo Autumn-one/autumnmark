@@ -1,0 +1,55 @@
+{
+  "explorerFilesMigrated": {
+    "type": "boolean"
+  },
+  "lastReadAnnouncement": {
+    "type": "string"
+  },
+  "lastSeenReleaseNoticeVersion": {
+    "type": "string"
+  },
+  "imageFolderPath": {
+    "description": "The image folder to store local images.",
+    "type": "string"
+  },
+  "screenshotFolderPath": {
+    "description": "The place to store screen capture images.",
+    "type": "string"
+  },
+  "webImages": {
+    "description": "Images from web which you used in MarkText",
+    "type": "array"
+  },
+  "cloudImages": {
+    "description": "Images which you upload to cloud",
+    "type": "array"
+  },
+  "currentUploader": {
+    "description": "The current image uploader",
+    "type": "string"
+  },
+  "piclistUrl": {
+    "description": "PicList HTTP upload server URL",
+    "type": "string"
+  },
+  "piclistPicbed": {
+    "description": "Optional PicList target image bed",
+    "type": "string"
+  },
+  "piclistConfigName": {
+    "description": "Optional PicList configuration profile name",
+    "type": "string"
+  },
+  "piclistServerKey": {
+    "description": "Legacy plaintext PicList server authentication key (migrated to encrypted storage)",
+    "type": "string"
+  },
+  "piclistHasServerKey": {
+    "description": "Whether an encrypted PicList server authentication key is stored",
+    "type": "boolean"
+  },
+  "piclistKeyRevision": {
+    "description": "Monotonic counter bumped whenever the PicList server authentication key changes",
+    "type": "number"
+  }
+}

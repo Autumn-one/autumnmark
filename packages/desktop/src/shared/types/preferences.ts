@@ -1,0 +1,282 @@
+import type { TranslationChoice, TranslationService } from '../selectionTranslation'
+import type { ExperienceOptions } from '../themeExperience'
+import type { LocalTheme } from '../localTheme'
+import type { TopFormatToolbarSize } from '../preferences/toolbar'
+
+/** Stable preference values shared by startup planning and the settings UI. */
+export const StartupAction = {
+  RESTORE_ALL: 'restoreAll',
+  RESTORE_LAST_WINDOW: 'restoreLastWindow',
+  OPEN_LAST_FOLDER: 'openLastFolder',
+  FOLDER: 'folder',
+  BLANK: 'blank'
+} as const
+
+export type StartupAction = (typeof StartupAction)[keyof typeof StartupAction]
+
+/** Startup choice and independently switchable restoration scopes. */
+export interface RecoveryPreferences {
+  startUpAction: StartupAction
+  // Absolute folder path used only by StartupAction.FOLDER.
+  defaultDirectoryToOpen: string
+  // Native bounds, pane layout and project-tree folding.
+  restoreLayoutState: boolean
+  // Ordinary saved editors; unsaved recovery contents remain protected independently.
+  restoreEditors: boolean
+  // Per-document cursor, selection and outline folding on session restore.
+  restoreViewState: boolean
+  rememberDocumentScrollPosition: boolean
+}
+
+export const editorBottomBarStyles = [
+  { value: 'bar', label: 'preferences.editor.layout.bottomBar' },
+  { value: 'corner', label: 'preferences.editor.layout.bottomCorner' },
+  { value: 'leftOnly', label: 'preferences.editor.layout.bottomLeftOnly' },
+  { value: 'hidden', label: 'preferences.editor.layout.bottomHidden' }
+] as const
+
+export type EditorBottomBarStyle = (typeof editorBottomBarStyles)[number]['value']
+
+const bottomRightButtonOptions = [
+  { id: 'cover', label: 'covers.document' },
+  { id: 'theme', label: 'preferences.editor.layout.themeSwitcher' },
+  { id: 'sound', label: 'preferences.editor.layout.themeSound' },
+  { id: 'sync', label: 'preferences.editor.layout.syncStatus' },
+  { id: 'statistics', label: 'titleBar.documentStatistics.title' }
+] as const
+
+export type BottomRightButton = (typeof bottomRightButtonOptions)[number]['id']
+
+export const bottomRightButtons = (includeSync: boolean) =>
+  bottomRightButtonOptions.filter(({ id }) => includeSync || id !== 'sync')
+
+/** Only keys supplied by the caller are updated. Omitted keys retain their current values. */
+export type UserPreferencesPatch = Partial<UserPreferences>
+
+/** Validated complete preferences, including defaults for omitted persisted keys. */
+export interface UserPreferences extends RecoveryPreferences {
+  automaticUpdates: boolean
+  ignoredUpdateVersion: string
+  autoSave: boolean
+  documentHistoryEnabled: boolean
+  documentHistoryMaxSizeMb: number
+  autoSaveDelay: number
+  titleBarStyle: 'custom' | 'native'
+  showStargazerBadge: boolean
+  switchTabOnPress: boolean
+  openFilesInNewWindow: boolean
+  openFolderInNewWindow: boolean
+  zoom: number
+  hideScrollbar: boolean
+  wordWrapInToc: boolean
+  tocPosition: 'left' | 'right'
+  treePathExcludePatterns: string[]
+  fileSortBy: 'modified' | 'created' | 'title'
+  fileSortOrder: 'asc' | 'desc'
+  defaultOpenMode: 'edit' | 'read'
+  language: string
+  editorLayout: 'wysiwyg' | 'split'
+  editorBottomBarStyle: EditorBottomBarStyle
+  hiddenBottomRightButtons: BottomRightButton[]
+  showTopFormatToolbar: boolean
+  topFormatToolbarItems: string[]
+  topFormatToolbarExpanded: boolean
+  topFormatToolbarSize: TopFormatToolbarSize
+  splitSourcePosition: 'left' | 'right'
+  splitPreviewTaskToggle: boolean
+  splitPreviewHighlight: boolean
+  splitPreviewHighlightStyle: 'edge' | 'lift'
+  splitPreviewHighlightEdgeColor: string
+  editorFontFamily: string
+  fontSize: number
+  lineHeight: number
+  compactMode: boolean
+  compactImageMaxHeight: number
+  compactVideoMaxHeight: number
+  compactCodeMaxLines: number
+  wrapCodeBlocks: boolean
+  editorLineWidth: string
+  codeFontSize: number
+  codeFontFamily: string
+  codeBlockTheme: string
+  codeBlockLineNumbers: boolean
+  sourceCodeLineNumbers: boolean
+  trimUnnecessaryCodeBlockEmptyLines: boolean
+  autoPairBracket: boolean
+  autoPairMarkdownSyntax: boolean
+  autoPairQuote: boolean
+  endOfLine: 'default' | 'lf' | 'crlf'
+  defaultEncoding:
+    | 'ascii'
+    | 'iso88591'
+    | 'utf8'
+    | 'utf16be'
+    | 'utf16le'
+    | 'utf32be'
+    | 'utf32le'
+    | 'latin3'
+    | 'iso885915'
+    | 'cp1252'
+    | 'arabic'
+    | 'cp1256'
+    | 'latin4'
+    | 'cp1257'
+    | 'iso88592'
+    | 'windows1250'
+    | 'cp866'
+    | 'iso88595'
+    | 'koi8r'
+    | 'koi8u'
+    | 'cp1251'
+    | 'iso885913'
+    | 'greek'
+    | 'cp1253'
+    | 'hebrew'
+    | 'cp1255'
+    | 'latin5'
+    | 'cp1254'
+    | 'gb2312'
+    | 'gb18030'
+    | 'gbk'
+    | 'big5'
+    | 'big5hkscs'
+    | 'shiftjis'
+    | 'eucjp'
+    | 'euckr'
+    | 'latin6'
+  autoGuessEncoding: boolean
+  trimTrailingNewline: 0 | 1 | 2 | 3
+  textDirection: 'ltr' | 'rtl'
+  hideQuickInsertHint: boolean
+  hideLinkPopup: boolean
+  autoCheck: boolean
+  selectAllBehavior: 'progressive' | 'document'
+  translationEnabled: boolean
+  translationButton: boolean
+  translationService: TranslationService
+  translationLanguage: TranslationChoice
+  translationModel: string
+  translationPrompt: string
+  copyParagraphNewlines: 'double' | 'single'
+  autoNormalizeLineEndings: boolean
+  preferLooseListItem: boolean
+  bulletListMarker: '-' | '*' | '+'
+  orderListDelimiter: '.' | ')'
+  preferHeadingStyle: 'atx' | 'setext'
+  tabSize: number | 'tab'
+  listIndentation: 'dfm' | 'tab' | 1 | 2 | 3 | 4
+  frontmatterType: '-' | '+' | ';' | '{'
+  cjkEmphasis: boolean
+  superSubScript: boolean
+  footnote: boolean
+  texMathDollars: boolean
+  texMathGfm: boolean
+  texMathSingleBackslash: boolean
+  texMathDoubleBackslash: boolean
+  fancyLists: boolean
+  highlightSyntax: boolean
+  inlineDiff: boolean
+  githubAlerts: boolean
+  multilineBlockquote: boolean
+  isHtmlEnabled: boolean
+  softNewlineAsSpace: boolean
+  embedDrawings: boolean
+  newDrawingView: 'dialog' | 'tab'
+  sequenceTheme: 'hand' | 'simple'
+  mermaidLightTheme:
+    | 'default'
+    | 'forest'
+    | 'neutral'
+    | 'base'
+    | 'dark'
+    | 'neo'
+    | 'neo-dark'
+    | 'redux'
+    | 'redux-dark'
+    | 'redux-color'
+    | 'redux-dark-color'
+  mermaidDarkTheme:
+    | 'default'
+    | 'forest'
+    | 'neutral'
+    | 'base'
+    | 'dark'
+    | 'neo'
+    | 'neo-dark'
+    | 'redux'
+    | 'redux-dark'
+    | 'redux-color'
+    | 'redux-dark-color'
+  plantumlServer: string
+  themeSystemPrompt: string
+  localThemes?: LocalTheme[]
+  theme: string
+  themeExperiences: ExperienceOptions[]
+  glassLightColor: string
+  glassDarkColor: string
+  glassDensity: number
+  glassFrost: number
+  glassRefractionEnabled: boolean
+  glassRefraction: number
+  themeMotion: 'off' | 'gentle' | 'full'
+  themeMotionReduce: boolean
+  themeMotionPauseTyping: boolean
+  themeMotionPauseBackground: boolean
+  themeMotionDisableLargeFiles: boolean
+  followSystemTheme: boolean
+  lightModeTheme: string
+  darkModeTheme: string
+  customCss: string
+  spellcheckerEnabled: boolean
+  spellcheckerNoUnderline: boolean
+  spellcheckerLanguage: string
+  imageInsertAction: 'upload' | 'folder' | 'path' | 'embed' | 'compact'
+  embedVideos: boolean
+  imagePreferRelativeDirectory: boolean
+  imageRelativeDirectoryBase: 'file' | 'folder'
+  imageRelativeDirectoryName: string
+  sourceCodeModeEnabled: boolean
+  openedFilesInSidebar: boolean
+  autoRevealInSidebar: boolean
+  openFilesInPreviewMode: boolean
+  showPandocConvert: boolean
+  searchExclusions: string[]
+  searchMaxFileSize: string
+  searchIncludeHidden: boolean
+  searchNoIgnore: boolean
+  searchFollowSymlinks: boolean
+  watcherUsePolling: boolean
+}
+
+export const imageInsertStorage: Partial<Record<UserPreferences['imageInsertAction'], 'base64' | 'compact'>> = {
+  embed: 'base64',
+  compact: 'compact'
+}
+
+export const RECOVERY_DEFAULTS: RecoveryPreferences = {
+  startUpAction: 'restoreAll',
+  defaultDirectoryToOpen: '',
+  restoreLayoutState: true,
+  restoreEditors: true,
+  restoreViewState: true,
+  rememberDocumentScrollPosition: true
+}
+
+export type PreferenceUpdateResult =
+  | { status: 'persisted'; preferences: UserPreferences }
+  | { status: 'failed'; reason: 'invalid-data' | 'storage-unavailable' }
+
+export interface PreferenceSchemaRule {
+  type?: string
+  enum?: unknown[]
+  const?: unknown
+  minimum?: number
+  maximum?: number
+  pattern?: string
+  anyOf?: PreferenceSchemaRule[]
+  items?: PreferenceSchemaRule
+  default?: unknown
+}
+export interface PreferenceSchemaEntry extends PreferenceSchemaRule {
+  description: string
+}

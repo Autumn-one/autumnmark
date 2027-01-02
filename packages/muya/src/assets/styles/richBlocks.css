@@ -1,0 +1,517 @@
+.mu-has-rich-blocks,
+.mu-rich-group {
+    --mu-rich-accent: var(--theme-color, #248663);
+    --mu-rich-stroke: color-mix(in srgb, var(--mu-rich-accent) 32%, transparent);
+    --mu-rich-tint: color-mix(in srgb, var(--mu-rich-accent) 12%, transparent);
+}
+
+.mu-rich-group {
+    container-type: inline-size;
+    margin-block: 1.2em;
+}
+
+.mu-rich-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    align-items: center;
+    width: fit-content;
+    max-width: 100%;
+    padding: 2px;
+
+    color: var(--editor-color);
+
+    background: color-mix(in srgb, var(--float-bg-color) 55%, transparent);
+    border: 1px solid var(--float-border-color);
+    border-radius: 10px;
+    cursor: default;
+
+    user-select: none;
+    margin-block: 0.85em 0.25em;
+    margin-inline-start: auto;
+}
+
+.mu-rich-bar > button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 26px;
+    padding: 0 6px;
+
+    color: inherit;
+    font: inherit;
+    font-size: 0.82em;
+
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+}
+
+.mu-rich-bar > button:hover {
+    background: var(--float-hover-color);
+}
+
+.mu-rich-bar > button[aria-pressed='true'] {
+    color: color-mix(in srgb, var(--mu-rich-accent) 64%, currentcolor);
+
+    background: var(--mu-rich-tint);
+}
+
+.mu-rich-bar > button:focus-visible {
+    outline: 2px solid var(--mu-rich-accent);
+    outline-offset: -1px;
+}
+
+.mu-rich-bar[hidden],
+.mu-rich-bar > [hidden],
+.mu-container > .mu-rich-hidden,
+.mu-read-only .mu-rich-source,
+.mu-container .mu-rich-marker:not(.mu-block-source-open) {
+    display: none !important;
+}
+
+.mu-block-source-open > .mu-html-container {
+    box-sizing: border-box;
+}
+
+@media screen {
+    .mu-editor:not(.mu-read-only) .mu-rich-selected {
+        outline: 2px solid var(--mu-rich-accent);
+        outline-offset: 2px;
+    }
+}
+
+.mu-steps-count {
+    padding: 2px 9px;
+
+    font-weight: 600;
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-rich-bar[data-kind='progress']:has(> .mu-progress-summary:not([hidden])),
+:where(.mu-progress) > .mu-progress-summary {
+    box-sizing: border-box;
+    width: 100%;
+
+    background: color-mix(in srgb, var(--mu-rich-accent) 4%, transparent);
+    border: 1px solid color-mix(in srgb, currentcolor 12%, transparent);
+    border-radius: 12px;
+    break-after: avoid;
+    margin-block: 1em 0.75em;
+}
+
+.mu-progress-summary {
+    --mu-progress-track: color-mix(in srgb, currentcolor 9%, transparent);
+    --mu-progress-ink: color-mix(in srgb, var(--mu-rich-accent) 32%, var(--editor-color, #23453e));
+    --mu-progress-fill: linear-gradient(100deg, var(--mu-progress-ink), var(--mu-rich-accent));
+    display: flex;
+    flex: 1;
+    gap: 1em;
+    align-items: center;
+    min-width: 0;
+    padding: 10px 14px;
+
+    font-size: 0.86em;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-progress-count {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mu-progress-summary > progress {
+    display: block;
+    flex: 1;
+    width: 0;
+    height: 0.58em;
+    margin: 0;
+    overflow: hidden;
+
+    color: inherit;
+    font: inherit;
+
+    background: var(--mu-progress-track);
+    border: 0;
+    border-radius: 99px;
+
+    appearance: none;
+    accent-color: var(--mu-rich-accent);
+}
+
+.mu-progress-summary > progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+.mu-progress-summary > progress::-webkit-progress-value {
+    background: var(--mu-progress-fill);
+    border-radius: 99px;
+}
+
+.mu-progress-summary > progress::-moz-progress-bar {
+    background: var(--mu-progress-fill);
+    border-radius: 99px;
+}
+
+.mu-progress-summary > .mu-progress-percent {
+    min-width: 3.2em;
+    padding: 0.08em 0.35em;
+
+    color: var(--mu-progress-ink);
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+
+    background: var(--mu-rich-tint);
+    border-radius: 6px;
+}
+
+.mu-progress-complete > .mu-progress-percent {
+    color: var(--editor-bg-color, white);
+
+    background: var(--mu-progress-ink);
+}
+
+.mu-rich-bar[data-kind='progress'] > .mu-progress-summary:not([hidden]) + .mu-rich-source {
+    margin-inline-end: 6px;
+}
+
+@container (width < 260px) {
+    .mu-progress-summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 0.45em;
+        padding: 8px;
+    }
+
+    .mu-progress-summary > progress {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+
+    .mu-progress-count {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-rich-group) > .mu-timeline-item {
+    --mu-line-inset: 26px;
+    --mu-line-gap: 0.4rem;
+    --mu-line-after: 0;
+    position: relative;
+
+    box-sizing: border-box;
+    width: auto;
+
+    overflow-wrap: anywhere;
+
+    /* The rail extends exactly across this gap, even in themes with looser paragraph spacing. */
+    margin-block: var(--mu-line-gap) var(--mu-line-after) !important;
+    margin-inline: var(--mu-line-start, calc(var(--mu-line-inset) + 10px)) var(--mu-line-end, 0) !important;
+}
+
+.mu-container.mu-has-rich-blocks
+    > :where(ul, ol, blockquote).mu-timeline-item:not(
+        :where(.mu-folded-content, .mu-content-tabs-hidden, .mu-fold-block-hidden)
+    ),
+.markdown-body .mu-timeline > .mu-timeline-item {
+    display: flow-root;
+}
+
+.mu-container.mu-has-rich-blocks > :is(ul, ol, blockquote).mu-timeline-item > :first-child,
+.markdown-body .mu-timeline > .mu-timeline-item > :first-child {
+    margin-top: 0;
+}
+
+.mu-container.mu-has-rich-blocks > :is(ul, ol, blockquote).mu-timeline-item > :last-child,
+.markdown-body .mu-timeline > .mu-timeline-item > :last-child {
+    margin-bottom: 0;
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-item.mu-timeline-heading {
+    --mu-line-gap: 1.4rem;
+    color: var(--editor-color, inherit) !important;
+
+    font-size: 1.12em !important;
+    line-height: 1.5 !important;
+
+    break-after: avoid;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-container.mu-has-rich-blocks > .mu-timeline-heading,
+.markdown-body .mu-timeline > .mu-timeline-heading > :is(h1, h2, h3, h4, h5, h6) {
+    --strong-color: currentcolor;
+    --link-color: var(--mu-rich-accent);
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+
+    text-align: start !important;
+    text-shadow: none !important;
+
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+.mu-container.mu-has-rich-blocks > .mu-timeline-heading::before,
+.markdown-body .mu-timeline > .mu-timeline-heading > :is(h1, h2, h3, h4, h5, h6)::before,
+.markdown-body .mu-timeline > .mu-timeline-heading > :is(h1, h2, h3, h4, h5, h6)::after {
+    content: none !important;
+}
+
+.markdown-body .mu-timeline > .mu-timeline-heading > :is(h1, h2, h3, h4, h5, h6) {
+    margin: 0 !important;
+
+    color: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-first.mu-timeline-heading {
+    --mu-line-gap: 0rem;
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-item.mu-timeline-last {
+    --mu-line-after: 1.2rem;
+}
+
+/* Tables clip descendants and code blocks own both pseudo-elements. Paint the rail in the outer margin. */
+:root .mu-container.mu-has-rich-blocks > .mu-timeline-item:not(.mu-timeline-heading),
+:root .markdown-body .mu-timeline > .mu-timeline-item:not(.mu-timeline-heading) {
+    border-image: linear-gradient(var(--mu-rich-stroke), var(--mu-rich-stroke)) 0 0 0 1 / 0 0 0 2px / var(--mu-line-gap)
+        0 0 calc(var(--mu-line-inset) + 1px) !important;
+}
+
+:root .mu-container.mu-has-rich-blocks > .mu-timeline-last:not(.mu-timeline-heading),
+:root .markdown-body .mu-timeline > .mu-timeline-last:not(.mu-timeline-heading) {
+    border-image-source: linear-gradient(var(--mu-rich-stroke), transparent) !important;
+}
+
+/* Theme covers also use this pseudo-element. Reset those decorations before drawing the node. */
+.mu-container.mu-has-rich-blocks > :is(.mu-atx-heading, .mu-setext-heading).mu-timeline-heading::after {
+    all: unset;
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-item.mu-timeline-heading::after {
+    --mu-line-node: calc(var(--mu-line-gap) + 0.75em);
+    position: absolute;
+
+    width: 20px;
+
+    background:
+        radial-gradient(circle at center var(--mu-line-node), var(--mu-rich-accent) 4px, transparent 4.6px),
+        radial-gradient(circle at center var(--mu-line-node), var(--mu-rich-tint) 8px, transparent 8.6px),
+        linear-gradient(
+                to bottom,
+                var(--mu-rich-stroke) calc(var(--mu-line-node) - 8px),
+                transparent calc(var(--mu-line-node) - 8px) calc(var(--mu-line-node) + 8px),
+                var(--mu-rich-stroke) calc(var(--mu-line-node) + 8px)
+            )
+            center / 2px 100% no-repeat;
+
+    content: '';
+    pointer-events: none;
+    inset-block: calc(-1 * var(--mu-line-gap)) 0;
+    inset-inline-start: calc(-1 * var(--mu-line-inset) - 10px);
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-heading.mu-timeline-first::after {
+    clip-path: inset(calc(var(--mu-line-node) - 8px) 0 0);
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-heading.mu-timeline-last::after {
+    clip-path: inset(0 0 calc(100% - var(--mu-line-node) - 8px));
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-steps) > .mu-step-item {
+    --mu-step-radius: clamp(13px, var(--mu-font-size, 16px) * 0.84, 18px);
+    --mu-line-inset: calc(var(--mu-step-radius) + 16px);
+    --mu-line-start: calc(2 * var(--mu-step-radius) + 20px);
+}
+
+/* Keep the heading's left edge at the usual block origin for its floating editor handles. */
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-steps) > .mu-step-item.mu-step-heading {
+    --mu-line-inset: calc(-1 * var(--mu-step-radius) - 4px);
+    --mu-line-start: 0;
+    padding-block-end: 4px !important;
+    padding-inline-start: calc(2 * var(--mu-step-radius) + 20px) !important;
+}
+
+:is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-steps) > .mu-step-item.mu-step-heading::after {
+    --mu-step-gap: calc(var(--mu-step-radius) + 4px);
+    background: linear-gradient(
+            to bottom,
+            var(--mu-rich-stroke) calc(var(--mu-line-node) - var(--mu-step-gap)),
+            transparent calc(var(--mu-line-node) - var(--mu-step-gap)) calc(var(--mu-line-node) + var(--mu-step-gap)),
+            var(--mu-rich-stroke) calc(var(--mu-line-node) + var(--mu-step-gap))
+        )
+        center / 2px 100% no-repeat;
+}
+
+.mu-step-heading > .mu-step-toggle {
+    position: absolute;
+    top: 0.75em;
+
+    display: grid;
+    box-sizing: border-box;
+    width: calc(2 * var(--mu-step-radius));
+    height: calc(2 * var(--mu-step-radius));
+    margin: 0;
+    padding: 0;
+
+    color: color-mix(in srgb, var(--mu-rich-accent) 40%, currentcolor);
+    font: inherit;
+    font-weight: 650;
+    line-height: 1;
+    letter-spacing: normal;
+
+    background: var(--mu-rich-tint);
+    border: 1px solid var(--mu-rich-stroke);
+    border-radius: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+
+    user-select: none;
+    inset-inline-start: 4px;
+    place-items: center;
+}
+
+.mu-step-toggle::before {
+    font-size: calc(var(--mu-step-radius) * 0.93);
+
+    content: attr(data-step);
+}
+
+.mu-step-toggle:disabled {
+    cursor: default;
+}
+
+.mu-step-toggle:focus-visible {
+    outline: 2px solid var(--mu-rich-accent);
+    outline-offset: 2px;
+}
+
+@media screen {
+    .mu-step-heading > .mu-step-toggle:enabled:hover {
+        border-color: var(--mu-rich-accent);
+        box-shadow: 0 0 0 3px var(--mu-rich-tint);
+    }
+
+    .mu-step-heading > .mu-step-toggle[aria-pressed='true'] {
+        color: var(--editor-bg-color, white);
+
+        background: color-mix(in srgb, var(--mu-rich-accent) 72%, var(--editor-color, #203832));
+        border-color: transparent;
+    }
+
+    .mu-step-toggle[aria-pressed='true']::before {
+        width: 0.75em;
+        height: 0.38em;
+
+        border-bottom: 2px solid;
+        border-left: 2px solid;
+        transform: translateY(-0.1em) rotate(-45deg);
+
+        content: '';
+    }
+}
+
+@container (width < 580px) {
+    .mu-rich-bar[data-kind='timeline'] > .mu-rich-layout,
+    .mu-read-only .mu-rich-bar[data-kind='timeline'] {
+        display: none;
+    }
+}
+
+@container (min-width: 580px) {
+    :is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-item.mu-timeline-left {
+        --mu-line-start: 0;
+        --mu-line-end: calc(50% + var(--mu-line-inset));
+    }
+
+    :root .mu-container.mu-has-rich-blocks > .mu-timeline-left:not(.mu-timeline-heading),
+    :root .markdown-body .mu-timeline > .mu-timeline-left:not(.mu-timeline-heading) {
+        border-image-slice: 0 1 0 0 !important;
+        border-image-width: 0 2px 0 0 !important;
+        border-image-outset: var(--mu-line-gap) calc(var(--mu-line-inset) + 1px) 0 0 !important;
+    }
+
+    :is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-heading.mu-timeline-left::after {
+        inset-inline: auto calc(-1 * var(--mu-line-inset) - 10px);
+    }
+
+    :is(.mu-container.mu-has-rich-blocks, .markdown-body .mu-timeline) > .mu-timeline-item.mu-timeline-right {
+        --mu-line-start: calc(50% + var(--mu-line-inset));
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mu-rich-bar > button,
+    .mu-step-heading > .mu-step-toggle {
+        transition:
+            background-color 150ms ease,
+            color 150ms ease;
+    }
+
+    .mu-progress-summary > progress::-webkit-progress-value {
+        transition: width 180ms ease-out;
+    }
+}
+
+@media (forced-colors: active) {
+    .mu-rich-bar > button[aria-pressed='true'] {
+        outline: 1px solid Highlight;
+    }
+
+    .mu-timeline-item,
+    .mu-timeline-heading::after {
+        --mu-rich-accent: Highlight;
+        --mu-rich-stroke: CanvasText;
+        --mu-rich-tint: Canvas;
+        forced-color-adjust: none;
+    }
+
+    .mu-step-heading > .mu-step-toggle,
+    .mu-step-heading > .mu-step-toggle[aria-pressed='true'] {
+        color: ButtonText;
+
+        background: ButtonFace;
+        border-color: ButtonText;
+    }
+
+    .mu-progress-summary > progress {
+        --mu-progress-fill: Highlight;
+        --mu-progress-track: Canvas;
+        border: 1px solid CanvasText;
+        forced-color-adjust: none;
+    }
+}
+
+@media print {
+    .mu-rich-bar {
+        display: none;
+    }
+
+    .mu-rich-bar[data-kind='progress']:has(> .mu-progress-summary:not([hidden])) {
+        display: flex;
+    }
+
+    .mu-rich-bar > .mu-rich-source {
+        display: none;
+    }
+
+    .mu-timeline-item,
+    .mu-timeline-heading::after,
+    .mu-progress-summary {
+        print-color-adjust: exact;
+    }
+}

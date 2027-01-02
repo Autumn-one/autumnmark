@@ -1,0 +1,74 @@
+import { categoryAvailable, preferenceCategories, type PreferenceCategoryId } from '../categories'
+import { isEqualAccelerator } from 'common/keybinding'
+import schema from '@shared/preferences/schema.json'
+import type { PreferenceSchemaEntry } from '@shared/types/preferences'
+import { t } from '@/i18n'
+import { englishText, isPreferenceAvailable, preferenceDefinitions, preferenceLabel, preferenceNotes } from '../registry'
+
+interface PrefCategory {
+  name: string
+  label: PreferenceCategoryId
+  icon: unknown
+  path: string
+}
+
+export interface SearchEntry {
+  key: string
+  category: string
+  categoryEn: string
+  preference: string
+  preferenceEn: string
+  routeCategory: string
+  description: string
+  enum: unknown[] | undefined
+  keywords: string[]
+  kind: 'setting' | 'keybinding'
+  accelerator?: string
+}
+
+const categoryKey = (category: string): string =>
+  category === 'theme' ? 'preferences.theme.title' : `preferences.categories.${category}`
+
+export const getCategory = (): PrefCategory[] => preferenceCategories
+  .filter(({ id }) => categoryAvailable(id))
+  .map(category => ({
+    name: t(categoryKey(category.id)),
+    label: category.id,
+    icon: category.icon,
+    path: `/preference/${category.id}`
+  }))
+
+const preferencesSchema: Record<string, PreferenceSchemaEntry> = schema
+
+export const getTranslatedSearchContent = (): SearchEntry[] =>
+  Object.entries(preferenceDefinitions)
+    .filter(([, definition]) => isPreferenceAvailable(definition))
+    .map(([key, definition]) => {
+      const category = definition.category
+      const entry = preferencesSchema[key]
+      const path = [categoryKey(category)]
+      if (definition.group) path.push(definition.group)
+      const categoryEn = path.map(englishText).join(' › ')
+      const options = definition.optionLabels?.flatMap(label => [t(label), englishText(label)]) ?? []
+      const preferenceEn = englishText(definition.label)
+      return {
+        key,
+        category: path.map(key => t(key)).join(' › '),
+        categoryEn,
+        preference: preferenceLabel(key),
+        preferenceEn,
+        routeCategory: category,
+        description: entry?.description ?? `${categoryEn}--${preferenceEn}`,
+        enum: entry?.enum,
+        keywords: [key, ...options, ...(definition.aliases ?? []), preferenceNotes(key), entry?.description ?? '', definition.notes ? englishText(definition.notes) : ''],
+        kind: 'setting' as const
+      }
+    })
+
+export const matchesSearch = (entry: SearchEntry, query: string): boolean => {
+  const acceleratorQuery = query.trim().replace(/⌘/g, 'Command+').replace(/⌃/g, 'Ctrl+').replace(/⇧/g, 'Shift+').replace(/⌥/g, 'Alt+')
+  if (entry.accelerator && isEqualAccelerator(entry.accelerator, acceleratorQuery)) return true
+  const content = [entry.preference, entry.category, entry.preferenceEn, entry.categoryEn, ...entry.keywords]
+    .join(' ').toLocaleLowerCase()
+  return query.trim().toLocaleLowerCase().split(/\s+/).every(word => content.includes(word))
+}

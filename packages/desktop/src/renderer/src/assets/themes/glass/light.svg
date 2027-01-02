@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 140" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ray" x2=".99" y2=".13">
+      <stop stop-color="#baf8ff" stop-opacity="0"/>
+      <stop offset=".46" stop-color="#e1ffff" stop-opacity=".1"/>
+      <stop offset=".69" stop-color="#ccf7ff" stop-opacity=".6"/>
+      <stop offset=".84" stop-color="#f3dcff" stop-opacity=".17"/>
+      <stop offset="1" stop-color="#7ce7ff" stop-opacity=".66"/>
+    </linearGradient>
+    <linearGradient id="veil" x1=".38" y1=".42" x2=".56" y2="1">
+      <stop stop-color="#fff" stop-opacity=".82"/>
+      <stop offset=".19" stop-color="#6dd8ff" stop-opacity=".26"/>
+      <stop offset=".8" stop-color="#7789ed" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#d5e5ff" stop-opacity=".6"/>
+    </linearGradient>
+    <path id="wave" d="M-5 96C274 158 311 38 499 89S678 186 833 31"/>
+  </defs>
+  <path d="M-40 112C172 130 302 57 471 94S683 204 850 13V145H-40Z" fill="url(#ray)" stroke="#defdff" stroke-opacity=".62"/>
+  <path d="M-40 155C151 145 335 59 539 122S724 132 869 47V161Z" fill="url(#veil)" opacity=".68"/>
+  <path d="M50 143C337 121 376 172 551 77S742 98 855 -14L861 48C667 145 719 86 573 120S281 195 50 143" fill="url(#ray)"/>
+  <path d="M42 149C245 88 406 192 584 82C693 14 684 81 850 4" stroke="url(#ray)" stroke-width="3" fill="none"/>
+  <path d="M42 147C245 86 406 190 584 80C693 12 684 79 850 2" stroke="#eeffff" stroke-opacity=".77" fill="none"/>
+  <path d="M177 139C420 95 454 193 600 114S750 70 850 60V155H177Z" fill="url(#ray)"/>
+  <g stroke="url(#ray)" stroke-width=".85" fill="none" opacity=".7">
+    <use href="#wave"/>
+    <use href="#wave" y="3"/>
+    <use href="#wave" y="6"/>
+    <use href="#wave" y="9"/>
+    <use href="#wave" y="12"/>
+    <use href="#wave" y="15"/>
+    <use href="#wave" y="18"/>
+  </g>
+</svg>

@@ -1,0 +1,833 @@
+import { useLayoutStore } from '@/store/layout'
+import bus from '../bus'
+import { useEditorStore } from '@/store/editor'
+import { delay, isMac } from '@/util'
+import { isUpdatable } from './utils'
+import getCommandDescriptionById from './descriptions'
+import { END_USER_DOCS_URL } from '@shared/brand'
+
+export { default as FileEncodingCommand } from './fileEncoding'
+export { default as LineEndingCommand } from './lineEnding'
+export { default as QuickOpenCommand } from './quickOpen'
+export { default as QuickOpenRecentCommand } from './quickOpenRecent'
+export { default as SpellcheckerLanguageCommand } from './spellcheckerLanguage'
+export { default as TrailingNewlineCommand } from './trailingNewline'
+
+// Command shapes here are heterogeneous (some have `execute`, some have
+// `subcommands` + `executeSubcommand`, some have `shortcut`, etc.). Mirrors
+// the broad `CommandCallback = (...args: any[]) => any` style used in
+// src/main/commands/index.ts.
+export interface CommandSubcommand {
+  id: string
+  description?: string
+  value?: unknown
+  execute?: () => void | Promise<void>
+}
+
+export interface CommandDescriptor {
+  id: string
+  description?: string
+  shortcut?: string[]
+  subcommands?: CommandSubcommand[]
+  execute?: () => void | Promise<void>
+  executeSubcommand?: (commandId: string, value?: unknown) => void | Promise<void>
+}
+
+export class RootCommand {
+  id: string
+  description: string
+  subcommands: CommandSubcommand[]
+  subcommandSelectedIndex: number
+
+  constructor(subcommands: CommandSubcommand[] = []) {
+    this.id = '#'
+    this.description = '#'
+    this.subcommands = subcommands
+    this.subcommandSelectedIndex = -1
+  }
+
+  async run(): Promise<void> {}
+  async unload(): Promise<void> {}
+
+  async execute(): Promise<void> {
+    throw new Error('Root command.')
+  }
+}
+
+const focusEditorAndExecute = (fn: () => void): void => {
+  setTimeout(() => bus.emit('editor-focus'), 10)
+  setTimeout(() => fn(), 150)
+}
+
+const commands: CommandDescriptor[] = [
+  {
+    id: 'view.read-only-mode',
+    execute: () => {
+      bus.emit('toggle-read-only')
+    }
+  },
+
+  {
+    id: 'file.new-tab',
+    execute: async() => {
+      bus.emit('mt::new-untitled-tab', { selected: true, markdown: '' })
+    }
+  },
+  {
+    id: 'file.new-window',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-new-editor-window')
+    }
+  },
+  {
+    id: 'file.open-file',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-open-file')
+    }
+  },
+  { id: 'drawing.new', execute: () => bus.emit('drawing::new') },
+  { id: 'drawing.insert', execute: () => bus.emit('drawing::insert') },
+  { id: 'drawing.open', execute: () => bus.emit('drawing::open') },
+  {
+    id: 'file.open-folder',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-open-folder')
+    }
+  },
+  {
+    id: 'file.add-folder',
+    execute: () => {
+      window.electron.ipcRenderer.send('mt::cmd-add-folder')
+    }
+  },
+  {
+    id: 'file.save',
+    execute: async() => {
+      bus.emit('mt::editor-ask-file-save')
+    }
+  },
+  {
+    id: 'file.save-as',
+    execute: async() => {
+      bus.emit('mt::editor-ask-file-save-as')
+    }
+  },
+  {
+    id: 'file.print',
+    execute: async() => {
+      await delay(50)
+      bus.emit('showExportDialog', 'print')
+    }
+  },
+  {
+    id: 'file.close-tab',
+    execute: async() => {
+      bus.emit('mt::editor-close-tab', null)
+    }
+  },
+  {
+    id: 'file.close-window',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-close-window')
+    }
+  },
+
+  {
+    id: 'file.toggle-auto-save',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-toggle-autosave')
+    }
+  },
+  {
+    id: 'file.move-file',
+    execute: async() => {
+      bus.emit('mt::editor-move-file', null)
+    }
+  },
+  {
+    id: 'file.rename-file',
+    execute: async() => {
+      await delay(50)
+      bus.emit('mt::editor-rename-file', null)
+    }
+  },
+  {
+    id: 'file.import-file',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::cmd-import-file')
+    }
+  },
+  {
+    id: 'file.open-containing-folder',
+    execute: () => {
+      bus.emit('SIDEBAR::open-containing-folder', null)
+    }
+  },
+  {
+    id: 'file.export-file',
+    subcommands: [
+      {
+        id: 'file.export-file-html',
+        description: 'Export as HTML',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'styledHtml')
+        }
+      },
+      {
+        id: 'file.export-file-pdf',
+        description: 'Export as PDF',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'pdf')
+        }
+      },
+      {
+        id: 'file.export-file-pptx',
+        description: 'Export as PPTX',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'pptx')
+        }
+      },
+      {
+        id: 'file.export-file-png',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'png')
+        }
+      },
+      {
+        id: 'file.export-file-window-png',
+        execute: async() => {
+          await delay(50)
+          bus.emit('showExportDialog', 'windowPng')
+        }
+      }
+    ]
+  },
+
+
+  {
+    id: 'edit.undo',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('undo', 'undo'))
+    }
+  },
+  {
+    id: 'edit.redo',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('redo', 'redo'))
+    }
+  },
+  {
+    id: 'edit.translate-selection',
+    execute: async() => {
+      bus.emit('translateSelection', 'palette')
+    }
+  },
+  {
+    id: 'edit.duplicate',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('duplicate', 'duplicate'))
+    }
+  },
+  {
+    id: 'edit.create-paragraph',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('createParagraph', 'createParagraph'))
+    }
+  },
+  {
+    id: 'edit.delete-paragraph',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('deleteParagraph', 'deleteParagraph'))
+    }
+  },
+  {
+    id: 'edit.find',
+    execute: async() => {
+      await delay(150)
+      bus.emit('mt::editor-edit-action', 'find')
+    }
+  },
+  {
+    id: 'edit.replace',
+    execute: async() => {
+      await delay(150)
+      bus.emit('replace', 'replace')
+    }
+  },
+  {
+    id: 'edit.find-in-folder',
+    execute: async() => {
+      await delay(150)
+      bus.emit('mt::editor-edit-action', 'findInFolder')
+    }
+  },
+
+
+  {
+    id: 'paragraph.heading-1',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 1'))
+    }
+  },
+  {
+    id: 'paragraph.heading-2',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 2'))
+    }
+  },
+  {
+    id: 'paragraph.heading-3',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 3'))
+    }
+  },
+  {
+    id: 'paragraph.heading-4',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 4'))
+    }
+  },
+  {
+    id: 'paragraph.heading-5',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 5'))
+    }
+  },
+  {
+    id: 'paragraph.heading-6',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'heading 6'))
+    }
+  },
+  {
+    id: 'paragraph.upgrade-heading',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'upgrade heading'))
+    }
+  },
+  {
+    id: 'paragraph.degrade-heading',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'degrade heading'))
+    }
+  },
+  {
+    id: 'paragraph.table',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'table'))
+    }
+  },
+  {
+    id: 'paragraph.code-fence',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'pre'))
+    }
+  },
+  {
+    id: 'paragraph.quote-block',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'blockquote'))
+    }
+  },
+  {
+    id: 'paragraph.math-formula',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'mathblock'))
+    }
+  },
+  {
+    id: 'paragraph.html-block',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'html'))
+    }
+  },
+  {
+    id: 'paragraph.order-list',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'ol-bullet'))
+    }
+  },
+  {
+    id: 'paragraph.bullet-list',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'ul-bullet'))
+    }
+  },
+  {
+    id: 'paragraph.task-list',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'ul-task'))
+    }
+  },
+  {
+    id: 'paragraph.loose-list-item',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'loose-list-item'))
+    }
+  },
+  {
+    id: 'paragraph.paragraph',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'paragraph'))
+    }
+  },
+  {
+    id: 'paragraph.reset-paragraph',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'reset-to-paragraph'))
+    }
+  },
+  {
+    id: 'paragraph.horizontal-line',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'hr'))
+    }
+  },
+  {
+    id: 'paragraph.front-matter',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('paragraph', 'front-matter'))
+    }
+  },
+
+
+  // NOTE: Focus editor to restore selection and try to apply the commmand.
+
+  {
+    id: 'format.strong',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'strong'))
+    }
+  },
+  {
+    id: 'format.emphasis',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'em'))
+    }
+  },
+  {
+    id: 'format.underline',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'u'))
+    }
+  },
+  {
+    id: 'format.highlight',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'mark'))
+    }
+  },
+  {
+    id: 'format.superscript',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'sup'))
+    }
+  },
+  {
+    id: 'format.subscript',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'sub'))
+    }
+  },
+  {
+    id: 'format.inline-code',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'inline_code'))
+    }
+  },
+  {
+    id: 'format.inline-math',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'inline_math'))
+    }
+  },
+  {
+    id: 'format.strike',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'del'))
+    }
+  },
+  {
+    id: 'format.hyperlink',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'link'))
+    }
+  },
+  {
+    id: 'format.image',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'image'))
+    }
+  },
+  {
+    id: 'format.clear-format',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('format', 'clear'))
+    }
+  },
+
+
+  {
+    id: 'window.minimize',
+    execute: async() => {
+      window.electron.windowControl.minimize()
+    }
+  },
+  {
+    id: 'window.toggle-always-on-top',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::window-toggle-always-on-top')
+    }
+  },
+  {
+    id: 'window.toggle-full-screen',
+    execute: async() => {
+      window.electron.windowControl.toggleFullScreen()
+    }
+  },
+
+  {
+    id: 'file.zoom',
+    shortcut: [isMac ? 'Cmd' : 'Ctrl', 'Scroll'],
+    subcommands: [
+      {
+        id: 'file.zoom-0',
+        description: '62.5%',
+        value: 0.625
+      },
+      {
+        id: 'file.zoom-1',
+        description: '75%',
+        value: 0.75
+      },
+      {
+        id: 'file.zoom-2',
+        description: '87.5%',
+        value: 0.875
+      },
+      {
+        id: 'file.zoom-3',
+        description: '100%',
+        value: 1.0
+      },
+      {
+        id: 'file.zoom-4',
+        description: '112.5%',
+        value: 1.125
+      },
+      {
+        id: 'file.zoom-5',
+        description: '125%',
+        value: 1.25
+      },
+      {
+        id: 'file.zoom-6',
+        description: '137.5%',
+        value: 1.375
+      },
+      {
+        id: 'file.zoom-7',
+        description: '150%',
+        value: 1.5
+      },
+      {
+        id: 'file.zoom-8',
+        description: '162.5%',
+        value: 1.625
+      },
+      {
+        id: 'file.zoom-9',
+        description: '175%',
+        value: 1.75
+      },
+      {
+        id: 'file.zoom-10',
+        description: '187.5%',
+        value: 1.875
+      },
+      {
+        id: 'file.zoom-11',
+        description: '200%',
+        value: 2.0
+      }
+    ],
+    executeSubcommand: async(_, value) => {
+      bus.emit('mt::window-zoom', value)
+    }
+  },
+
+
+  {
+    id: 'window.change-theme',
+    execute: async() => {
+      bus.emit('theme::open-picker')
+    }
+  },
+
+
+  {
+    id: 'view.source-code-mode',
+    execute: async() => {
+      bus.emit('view:toggle-view-entry', 'sourceCode')
+    }
+  },
+  {
+    id: 'view.flashcards',
+    execute: () => useLayoutStore().toggleCards()
+  },
+  {
+    id: 'view.study',
+    execute: () => useEditorStore().OPEN_STUDY()
+  },
+  {
+    id: 'view.mind-map',
+    execute: () => bus.emit('view:toggle-mind-map')
+  },
+  {
+    id: 'view.typewriter-mode',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('view:toggle-view-entry', 'typewriter'))
+    }
+  },
+  {
+    id: 'view.focus-mode',
+    execute: async() => {
+      focusEditorAndExecute(() => bus.emit('view:toggle-view-entry', 'focus'))
+    }
+  },
+  {
+    id: 'view.toggle-sidebar',
+    execute: async() => {
+      bus.emit('view:toggle-layout-entry', 'showSideBar')
+    }
+  },
+  {
+    id: 'view.toggle-right-sidebar',
+    execute: async() => {
+      bus.emit('view:toggle-layout-entry', 'showRightSideBar')
+    }
+  },
+  {
+    id: 'view.reset-sidebar-layout',
+    execute: async() => {
+      bus.emit('view:reset-sidebar-layout')
+    }
+  },
+  {
+    id: 'view.move-files-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'files', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-files-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'files', side: 'right' })
+    }
+  },
+  {
+    id: 'view.move-outline-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'outline', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-outline-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'outline', side: 'right' })
+    }
+  },
+  {
+    id: 'view.move-chat-to-left-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'documentChat', side: 'left' })
+    }
+  },
+  {
+    id: 'view.move-chat-to-right-sidebar',
+    execute: async() => {
+      bus.emit('view:move-sidebar-panel', { panel: 'documentChat', side: 'right' })
+    }
+  },
+  {
+    id: 'view.outline-collapse-all',
+    execute: () => bus.emit('outline:set-all-expanded', false)
+  },
+  {
+    id: 'view.outline-expand-all',
+    execute: () => bus.emit('outline:set-all-expanded', true)
+  },
+  {
+    id: 'view.split-editor-right',
+    execute: () => {
+      const store = useEditorStore()
+      const paneId = store.activePaneId
+      const paneTabs = store.getPaneTabs(paneId)
+      if (paneTabs.length > 1 && store.currentFile) {
+        store.SPLIT_PANE_WITH_TAB({ tabId: store.currentFile.id, targetPaneId: paneId, side: 'right' })
+      } else if (paneTabs.length >= 1) {
+        store.SPLIT_PANE_NEW_TAB({ targetPaneId: paneId, side: 'right' })
+      }
+    }
+  },
+  {
+    id: 'view.split-editor-down',
+    execute: () => {
+      const store = useEditorStore()
+      const paneId = store.activePaneId
+      const paneTabs = store.getPaneTabs(paneId)
+      if (paneTabs.length > 1 && store.currentFile) {
+        store.SPLIT_PANE_WITH_TAB({ tabId: store.currentFile.id, targetPaneId: paneId, side: 'bottom' })
+      } else if (paneTabs.length >= 1) {
+        store.SPLIT_PANE_NEW_TAB({ targetPaneId: paneId, side: 'bottom' })
+      }
+    }
+  },
+  {
+    id: 'view.move-tab-to-other-pane',
+    execute: () => {
+      useEditorStore().MOVE_TAB_TO_OTHER_PANE()
+    }
+  },
+  {
+    id: 'view.focus-next-pane',
+    execute: () => {
+      useEditorStore().FOCUS_ADJACENT_PANE('next')
+    }
+  },
+  {
+    id: 'view.focus-previous-pane',
+    execute: () => {
+      useEditorStore().FOCUS_ADJACENT_PANE('prev')
+    }
+  },
+  {
+    id: 'view.merge-all-panes',
+    execute: () => {
+      useEditorStore().MERGE_ALL_PANES()
+    }
+  },
+  {
+    id: 'view.close-pane',
+    execute: () => {
+      useEditorStore().CLOSE_PANE()
+    }
+  },
+  {
+    id: 'view.toggle-tabbar',
+    execute: async() => {
+      bus.emit('view:toggle-layout-entry', 'showTabBar')
+    }
+  },
+
+  {
+    id: 'view.text-direction',
+    subcommands: [
+      {
+        id: 'view.text-direction-ltr',
+        description: 'Left to Right',
+        value: 'ltr'
+      },
+      {
+        id: 'view.text-direction-rtl',
+        description: 'Right to Left',
+        value: 'rtl'
+      }
+    ],
+    executeSubcommand: async(_, value) => {
+      window.electron.ipcRenderer.send('mt::set-user-preference', { textDirection: value })
+    }
+  },
+
+
+  {
+    id: 'file.preferences',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::open-setting-window')
+    }
+  },
+  {
+    id: 'file.quit',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::app-try-quit')
+    }
+  },
+  {
+    id: 'docs.user-guide',
+    execute: async() => {
+      window.electron.shell.openExternal(`${END_USER_DOCS_URL}/BASICS.md`)
+    }
+  },
+  {
+    id: 'docs.markdown-syntax',
+    execute: async() => {
+      window.electron.shell.openExternal(`${END_USER_DOCS_URL}/MARKDOWN_SYNTAX.md`)
+    }
+  },
+
+
+  {
+    id: 'tabs.cycleForward',
+    execute: async() => {
+      bus.emit('mt::tabs-cycle-right')
+    }
+  },
+  {
+    id: 'tabs.cycleBackward',
+    execute: async() => {
+      bus.emit('mt::tabs-cycle-left')
+    }
+  }
+]
+
+
+if (isUpdatable()) {
+  commands.push({
+    id: 'file.check-update',
+    description: getCommandDescriptionById('file.check-update'),
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::check-for-update')
+    }
+  })
+}
+
+if (isMac) {
+  commands.push({
+    id: 'edit.screenshot',
+    execute: async() => {
+      window.electron.ipcRenderer.send('mt::make-screenshot')
+    }
+  })
+}
+
+export const getCommandsWithDescriptions = async(): Promise<CommandDescriptor[]> => {
+  const updateDescriptions = (commandList: Array<CommandDescriptor | CommandSubcommand>): void => {
+    for (const item of commandList) {
+      const { id } = item
+      const subcommands = (item as CommandDescriptor).subcommands
+      if (id) {
+        item.description = getCommandDescriptionById(id)
+      }
+
+      if (subcommands && Array.isArray(subcommands)) {
+        updateDescriptions(subcommands)
+      }
+    }
+  }
+
+  updateDescriptions(commands)
+  return commands
+}
+
+for (const item of commands) {
+  const { id, description } = item
+  if (id && !description) {
+    item.description = getCommandDescriptionById(id)
+  }
+}
+
+export default commands

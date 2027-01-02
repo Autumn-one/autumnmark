@@ -1,0 +1,267 @@
+.mu-columns {
+    --mu-column-gap: 42px;
+    --mu-column-rule: color-mix(in srgb, currentcolor 16%, transparent);
+    display: grid;
+    gap: 0 var(--mu-column-gap);
+    container: mu-columns / inline-size;
+    margin-block: 1em;
+}
+
+.mu-columns[hidden] {
+    display: none !important;
+}
+
+.mu-columns > .mu-column {
+    position: relative;
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+    container-type: inline-size;
+}
+
+.mu-columns > .mu-column:not(:last-child)::after {
+    position: absolute;
+    top: 0;
+    right: calc(-0.5 * var(--mu-column-gap));
+    bottom: 0;
+
+    width: 1px;
+
+    background: var(--mu-column-rule);
+
+    content: '';
+    pointer-events: none;
+}
+
+.mu-column > :first-child {
+    margin-block-start: 0 !important;
+}
+
+.mu-column > :last-child,
+.mu-column > :has(+ .mu-rich-marker:not(.mu-block-source-open)),
+.mu-column > :has(+ .mu-column-separator) {
+    margin-block-end: 0 !important;
+}
+
+.mu-column > .mu-table:is(:last-child, :has(+ .mu-rich-marker)) {
+    /* The scrollport would clip the outer half of the collapsed border. */
+    padding-bottom: 2px;
+}
+
+.mu-column > .mu-table:is(:last-child, :has(+ .mu-rich-marker)) > .mu-table-inner {
+    margin-bottom: 0;
+}
+
+.mu-column > :is(.mu-table, .mu-code-block, pre, figure) {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.mu-column > :is(pre, figure) :is(code, .mu-code-block-title) {
+    overflow-wrap: anywhere;
+}
+
+.markdown-body .mu-column > table {
+    width: 100%;
+
+    table-layout: fixed;
+}
+
+.markdown-body .mu-column > pre,
+.markdown-body .mu-column > .mu-export-code pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mu-columns .mu-column > :is(h1, h2, h3, h4, h5, h6) {
+    --strong-color: currentcolor;
+    --link-color: var(--mu-rich-accent);
+    position: relative;
+
+    min-height: 0 !important;
+    padding: 0 !important;
+
+    color: var(--editor-color, inherit) !important;
+    line-height: 1.42 !important;
+    text-shadow: none !important;
+    overflow-wrap: anywhere;
+
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    margin-block: 1em 0.45em;
+}
+
+.mu-columns .mu-column > :is(h1, h2, h3, h4, h5, h6)::before,
+.mu-columns .mu-column > :is(h1, h2, h3, h4, h5, h6)::after {
+    content: none !important;
+}
+
+.mu-columns .mu-column > h1 {
+    font-size: 1.36em !important;
+}
+
+.mu-columns .mu-column > h2 {
+    font-size: 1.23em !important;
+}
+
+.mu-columns .mu-column > h3 {
+    font-size: 1.15em !important;
+}
+
+.mu-columns .mu-column > :is(h4, h5, h6) {
+    font-size: 1.05em !important;
+}
+
+/* Later columns share the preceding divider's gutter, so keep heading actions inside their own track. */
+.mu-container .mu-columns > .mu-column + .mu-column > :is(.mu-atx-heading, .mu-setext-heading) {
+    padding-inline-end: 44px !important;
+}
+
+.mu-container .mu-column + .mu-column > :is(.mu-atx-heading, .mu-setext-heading) > .mu-copy-header-link {
+    right: 0;
+    left: auto;
+}
+
+.mu-container .mu-column + .mu-column > :is(.mu-atx-heading, .mu-setext-heading) > .mu-fold-toggle {
+    right: 24px;
+    left: auto;
+}
+
+.mu-column-separator {
+    position: absolute;
+    top: 0;
+    right: calc(-0.5 * var(--mu-column-gap) - 7px);
+    bottom: 0;
+    z-index: 1;
+
+    display: grid;
+    width: 15px;
+
+    outline: 0;
+    cursor: col-resize;
+
+    user-select: none;
+    touch-action: none;
+    place-items: center;
+}
+
+.mu-column-separator::before {
+    width: 3px;
+    height: min(28px, 75%);
+
+    background: color-mix(in srgb, currentcolor 32%, transparent);
+    border-radius: 3px;
+
+    content: '';
+}
+
+.mu-column-separator:is(:hover, :focus-visible, .mu-column-dragging)::before {
+    background: var(--mu-rich-accent);
+    box-shadow: 0 0 0 5px var(--mu-rich-tint);
+}
+
+.mu-column-ratio {
+    position: absolute;
+    bottom: calc(50% + 22px);
+
+    display: none;
+    max-width: 55vw;
+    padding: 4px 9px;
+
+    color: var(--editor-color);
+    font-weight: 600;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    background: var(--float-bg-color);
+    border: 1px solid var(--float-border-color);
+    border-radius: 8px;
+    box-shadow: var(--float-shadow);
+
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-column-separator:is(:hover, :focus-visible, .mu-column-dragging) .mu-column-ratio {
+    display: block;
+}
+
+.mu-read-only .mu-column-separator,
+.mu-read-only .mu-rich-bar[data-kind='columns'] {
+    display: none !important;
+}
+
+@media screen {
+    .mu-container > .mu-columns {
+        margin-block-start: 1.6em;
+    }
+
+    @container (width < 180px) {
+        .mu-container .mu-columns > .mu-column + .mu-column > :is(.mu-atx-heading, .mu-setext-heading) {
+            margin-block-start: 1.6em;
+            padding-inline-end: 0 !important;
+        }
+
+        .mu-container
+            .mu-column
+            + .mu-column
+            > :is(.mu-atx-heading, .mu-setext-heading)
+            > :is(.mu-copy-header-link, .mu-fold-toggle) {
+            top: -24px;
+
+            transform: none;
+        }
+    }
+
+    @container mu-columns (width < 580px) {
+        .mu-columns > .mu-column {
+            grid-column: 1 / -1;
+        }
+
+        .mu-columns > .mu-column + .mu-column {
+            border-block-start: 1px solid var(--mu-column-rule);
+            margin-block-start: 1em;
+            padding-block-start: 1em;
+        }
+
+        .mu-columns > .mu-column:not(:last-child)::after,
+        .mu-columns > .mu-column > .mu-column-separator {
+            display: none;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mu-column-separator::before {
+        transition:
+            background-color 140ms ease,
+            box-shadow 140ms ease;
+    }
+}
+
+@media (forced-colors: active) {
+    .mu-column-separator::before,
+    .mu-columns > .mu-column:not(:last-child)::after {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .mu-column-separator:focus-visible::before {
+        outline: 2px solid Highlight;
+        outline-offset: 3px;
+    }
+}
+
+@media print {
+    .mu-columns {
+        --mu-column-gap: 24px;
+    }
+
+    .mu-column-separator {
+        display: none;
+    }
+}

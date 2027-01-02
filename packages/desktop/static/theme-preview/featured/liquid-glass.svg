@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 284" width="900" height="284">
+  <defs>
+    <linearGradient id="morning" x2="0" y2="1">
+      <stop stop-color="#83b7ec"/>
+      <stop offset=".51" stop-color="#fff3df"/>
+      <stop offset=".52" stop-color="#d0f5ff"/>
+      <stop offset="1" stop-color="#4c84b2"/>
+    </linearGradient>
+    <linearGradient id="shore" x2="0" y2="1">
+      <stop stop-color="#4b89aa"/><stop offset="1" stop-color="#bbdcec"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffbd4"/><stop offset="1" stop-color="#fff9f1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="hills">
+      <path fill="url(#shore)" opacity=".55" d="M0 146V81L60 63 90 74 130 72 259 116 356 70 474 107 577 127 682 112 814 57 900 86V146Z"/>
+      <path fill="url(#shore)" d="M0 144V38L76 68 96 65 130 99 202 98 283 133 317 125 413 144H900V75L841 88 803 86 710 122 634 134 566 146Z"/>
+    </g>
+  </defs>
+  <path fill="url(#morning)" d="M0 0h900v284H0z"/>
+  <circle cx="573" cy="92" r="115" fill="url(#light)"/>
+  <circle cx="573" cy="92" r="22" fill="#fffbe4"/>
+  <use href="#hills"/>
+  <use href="#hills" transform="translate(0 292) scale(1 -1)" opacity=".36"/>
+  <path d="M0 147H900M514 151h98m-62 6h73m-91 9h62m-45 8h36m-52 9h76m-67 7h47m-73 12h83m-49 16h55m-89 19h47m-55 27h70" stroke="#fff9df" stroke-width="2" fill="none" opacity=".85"/>
+  <g fill="none" stroke="#255979" stroke-width="5">
+    <path d="M0 186H322L0 213M88 177v56m109-60v43m91-43v32m16-32v28"/>
+    <path d="M0 179L322 183M322 184v-49" stroke-width="3"/>
+  </g>
+  <circle cx="322" cy="134" r="30" fill="url(#light)"/>
+  <circle cx="322" cy="134" r="5" fill="#fff5ae"/>
+  <g fill="none" stroke="#bef6fe">
+    <ellipse cx="733" cy="220" rx="84" ry="11"/>
+    <ellipse cx="733" cy="220" rx="42" ry="6"/>
+  </g>
+  <path fill="#ffce5d" d="M735 220Q724 213 704 216Q703 208 719 208L728 211L724 206Q742 203 753 212Q743 213 735 220Z"/>
+</svg>

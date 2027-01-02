@@ -1,0 +1,424 @@
+name: E2E Test
+
+on:
+  push:
+    branches: ['release/v*', 'fix/macos-tabs-*', 'fix/macos-auto-update*']
+    paths:
+      - 'packages/desktop/package.json'
+      - 'packages/desktop/static/locales/**'
+      - 'packages/desktop/test/e2e/document-versions.spec.ts'
+      - 'packages/desktop/src/main/windows/explorerMenus.ts'
+      - 'packages/desktop/src/main/ipc/systemIntegration.ts'
+      - 'packages/desktop/test/e2e/explorer-files.spec.ts'
+      - 'packages/desktop/test/unit/specs/explorer-*.spec.ts'
+      - 'packages/desktop/test/unit/specs/save-creation-time.spec.ts'
+      - 'packages/desktop/test/unit/specs/streamed-image-document.spec.ts'
+      - 'packages/desktop/src/main/filesystem/creationTime.ts'
+      - 'packages/desktop/src/renderer/src/components/titleBar/**'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/tabs.vue'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/index.vue'
+      - 'packages/desktop/src/renderer/src/components/editorWithTabs/largeFileViewport.ts'
+      - 'packages/desktop/test/e2e/editor-input.spec.ts'
+      - 'packages/desktop/test/e2e/issue-85-sidebar.spec.ts'
+      - 'packages/desktop/test/e2e/toc-active-heading.spec.ts'
+      - 'packages/desktop/test/e2e/split-editor-panes.spec.ts'
+      - 'packages/desktop/test/e2e/open-containing-folder-6073.spec.ts'
+      - 'packages/desktop/src/renderer/src/services/windowSession.ts'
+      - 'packages/desktop/src/renderer/src/prefComponents/editor/index.vue'
+      - 'packages/desktop/src/renderer/src/prefComponents/theme/studio.vue'
+      - 'packages/desktop/test/e2e/theme-studio.spec.ts'
+      - 'packages/desktop/test/e2e/theme-picker-online.spec.ts'
+      - 'packages/desktop/test/e2e/theme-picker.spec.ts'
+      - 'packages/desktop/test/e2e/pointer-gestures.spec.ts'
+      - 'packages/desktop/src/renderer/src/themeInteraction/**'
+      - 'packages/desktop/src/renderer/src/themeExperience/**'
+      - 'packages/desktop/test/e2e/top-format-toolbar.spec.ts'
+      - 'packages/desktop/test/e2e/preferences-window.spec.ts'
+      - 'packages/desktop/test/e2e/theme-prewarm.spec.ts'
+      - 'packages/desktop/test/e2e/retained-tab-viewport.spec.ts'
+      - 'packages/desktop/test/e2e/community-edition.spec.ts'
+      - 'packages/desktop/test/e2e/featured-downloads.spec.ts'
+      - 'packages/muya/src/utils/__tests__/search*.spec.ts'
+      - 'packages/muya/src/assets/styles/inlineSyntax.css'
+      - 'packages/desktop/src/renderer/src/assets/themes/light.theme.css'
+      - 'packages/desktop/src/renderer/src/assets/styles/pdfEditorTheme.css'
+      - 'packages/desktop/test/e2e/session-recovery-single.spec.ts'
+      - 'packages/desktop/test/e2e/code-block-theme.spec.ts'
+      - 'packages/desktop/test/e2e/release-notice.spec.ts'
+      - 'packages/desktop/src/shared/releaseNotice.ts'
+      - 'packages/desktop/src/main/releaseNotice.ts'
+      - 'packages/desktop/src/main/keyboard/**'
+      - 'packages/desktop/src/main/applicationState/identity.ts'
+      - 'packages/desktop/src/main/applicationState/sessionHost.ts'
+      - 'packages/desktop/src/main/ipc/fs.ts'
+      - 'packages/desktop/src/renderer/src/components/drawingCanvas.vue'
+      - 'packages/desktop/test/unit/specs/startup-state-contracts.spec.ts'
+      - 'packages/desktop/test/e2e/excalidraw.spec.ts'
+      - 'packages/desktop/src/renderer/src/components/sideBar/pane.vue'
+      - 'packages/desktop/src/renderer/src/bootstrap.ts'
+      - 'packages/desktop/src/renderer/src/util/rendererError.ts'
+      - 'packages/desktop/src/renderer/src/store/editor.ts'
+      - 'packages/desktop/src/renderer/src/store/autoUpdates.ts'
+      - 'packages/desktop/src/main/index.ts'
+      - 'packages/desktop/src/main/exceptionHandler.ts'
+      - 'packages/desktop/src/main/windows/editor.ts'
+      - 'packages/desktop/src/main/windows/setting.ts'
+      - 'packages/desktop/test/e2e/macos-titlebar.spec.ts'
+      - 'packages/desktop/build/mac/**'
+      - 'packages/desktop/electron-builder.yml'
+      - 'packages/desktop/src/main/macUpdate.ts'
+      - 'packages/desktop/src/main/updateFiles.ts'
+      - 'packages/desktop/src/main/cli/parser.ts'
+      - 'packages/desktop/src/main/menu/templates/marktext.ts'
+      - 'packages/desktop/src/main/updates.ts'
+      - 'packages/desktop/src/main/portableUpdates.ts'
+      - 'packages/desktop/src/main/utils/isUpdatable.ts'
+      - 'packages/desktop/src/renderer/src/components/updateDialog.vue'
+      - 'packages/desktop/test/e2e/update-progress.spec.ts'
+      - 'packages/desktop/test/unit/specs/*update*.spec.ts'
+      - 'packages/desktop/test/unit/specs/exception-handler-output.spec.ts'
+      - 'packages/desktop/test/unit/specs/window-lifecycle.spec.ts'
+      - 'packages/desktop/test/unit/specs/renderer-error-logging.spec.ts'
+      - '.github/workflows/e2e.yml'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Hosted OS for the desktop test
+        type: choice
+        options: [linux, windows, macos, macos-intel]
+        default: linux
+      grep:
+        description: Playwright test title pattern (empty runs the selected specs or full suite)
+        type: string
+        required: false
+      specs:
+        description: Space-separated spec filenames under packages/desktop/test/e2e (optional)
+        type: string
+        required: false
+      shards:
+        description: Parallel shards when running the full suite (1 or 4)
+        type: choice
+        options: ['4', '1']
+        default: '4'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    # This is the desktop electron Playwright suite. packages/muya has its
+    # own e2e under packages/muya/e2e/ wired via muya-e2e.yml.
+    paths-ignore:
+      - 'packages/muya/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update-code:
+    name: Check updater code and types
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+      - run: pnpm check
+      - name: Verify desktop unit tests on release branches
+        if: startsWith(github.ref_name, 'release/')
+        run: pnpm test:unit
+
+  windows-explorer:
+    name: Verify Windows Explorer integration and tab gestures
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: git config --global core.longpaths true
+      - uses: ./.github/actions/setup
+        with:
+          desktop-only: 'true'
+      - name: Check PowerShell registration, migration and settings
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/explorer-menus.spec.ts test/unit/specs/explorer-settings.spec.ts test/unit/specs/explorer-panel.spec.ts test/unit/specs/explorer-open.spec.ts
+      - name: Check document creation times
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/save-creation-time.spec.ts
+      - name: Verify pointer handoff on Windows
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_user_agent: 'pnpm'
+        run: |
+          pnpm tsx scripts/postinstall.ts
+          pnpm build
+          pnpm -C packages/desktop exec playwright test --reporter=list,github test/e2e/theme-picker.spec.ts test/e2e/pointer-gestures.spec.ts -g 'switching tabs and discarding|returning focus waits'
+      - name: Verify heading input and toolbar stability on Windows
+        shell: bash
+        run: |
+          pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/editor-input.spec.ts test/e2e/view-modes.spec.ts test/e2e/top-format-toolbar.spec.ts \
+            -g 'a heading edit composed|a heading IME edit|keeps toolbar buttons stable through repeated IME input'
+
+  mac-updates:
+    name: Verify macOS update and document handling
+    if: github.event_name == 'push' && (startsWith(github.ref_name, 'release/') || startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))
+    runs-on: macos-15-intel
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          desktop-only: 'true'
+      # Keep the large document scans from competing with other Vitest workers on Intel Macs.
+      - name: Verify streamed document reads and writes
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/streamed-image-document.spec.ts
+
+      - name: Run updater and filesystem regressions
+        run: |
+          pnpm -C packages/desktop exec vitest run \
+            test/unit/specs/mac-update.spec.ts test/unit/specs/update-support.spec.ts test/unit/specs/update-retry.spec.ts \
+            test/unit/specs/portable-updates.spec.ts \
+            test/unit/specs/save-creation-time.spec.ts \
+            test/unit/specs/window-lifecycle.spec.ts test/unit/specs/exception-handler-output.spec.ts \
+            test/unit/specs/renderer-error-logging.spec.ts test/unit/specs/locale-validation.spec.ts
+
+  plan:
+    name: Plan desktop E2E scope
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.select.outputs.mode }}
+      specs: ${{ steps.select.outputs.specs }}
+      shards: ${{ steps.select.outputs.shards }}
+      shard-total: ${{ steps.select.outputs.shard-total }}
+      reason: ${{ steps.select.outputs.reason }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Select desktop E2E specs and sharding
+        id: select
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          INPUT_GREP: ${{ inputs.grep }}
+          INPUT_SPECS: ${{ inputs.specs }}
+          INPUT_SHARDS: ${{ inputs.shards }}
+        run: |
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            echo "mode=targeted" >> "$GITHUB_OUTPUT"
+            if [[ "$GITHUB_REF_NAME" == fix/macos-auto-update* ]]; then
+              echo "specs=update-progress.spec.ts" >> "$GITHUB_OUTPUT"
+            elif [[ "$GITHUB_REF_NAME" == fix/macos-tabs-* ]]; then
+              echo "specs=macos-titlebar.spec.ts update-progress.spec.ts" >> "$GITHUB_OUTPUT"
+            else
+              echo "specs=update-progress.spec.ts large-file-tabs.spec.ts macos-titlebar.spec.ts export-dialog.spec.ts code-mode.spec.ts python-source.spec.ts explorer-files.spec.ts toolbar-customization.spec.ts top-format-toolbar.spec.ts embedded-images.spec.ts open-containing-folder-6073.spec.ts autumnmark-skill.spec.ts document-chat.spec.ts release-notice.spec.ts document-versions.spec.ts split-editor-panes.spec.ts theme-picker-online.spec.ts" >> "$GITHUB_OUTPUT"
+            fi
+            echo "shards=[1]" >> "$GITHUB_OUTPUT"
+            echo "shard-total=1" >> "$GITHUB_OUTPUT"
+            echo "reason=Desktop navigation and update checks" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ -n "$INPUT_GREP" || -n "$INPUT_SPECS" ]]; then
+              echo "mode=targeted" >> "$GITHUB_OUTPUT"
+              echo "specs=$INPUT_SPECS" >> "$GITHUB_OUTPUT"
+              echo "shards=[1]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=1" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual targeted dispatch" >> "$GITHUB_OUTPUT"
+            elif [[ "$INPUT_SHARDS" == "1" ]]; then
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+              echo "specs=" >> "$GITHUB_OUTPUT"
+              echo "shards=[1]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=1" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual single-shard full run" >> "$GITHUB_OUTPUT"
+            else
+              echo "mode=full" >> "$GITHUB_OUTPUT"
+              echo "specs=" >> "$GITHUB_OUTPUT"
+              echo "shards=[1,2,3,4]" >> "$GITHUB_OUTPUT"
+              echo "shard-total=4" >> "$GITHUB_OUTPUT"
+              echo "reason=Manual 4-shard full run" >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
+
+          plan_json=$(node scripts/select-e2e-specs.mjs --base "$BASE_SHA" --head "$HEAD_SHA")
+          echo "E2E plan: $plan_json"
+          node - "$plan_json" >> "$GITHUB_OUTPUT" <<'NODE'
+          const plan = JSON.parse(process.argv[2])
+          console.log(`mode=${plan.mode}`)
+          console.log(`specs=${plan.specs.join(' ')}`)
+          console.log(`shards=${JSON.stringify(plan.shards)}`)
+          console.log(`shard-total=${Math.max(1, plan.shards.length)}`)
+          console.log(`reason=${plan.reason}`)
+          NODE
+
+  e2e:
+    name: E2E (${{ needs.plan.outputs.mode }} ${{ matrix.shard }}/${{ needs.plan.outputs.shard-total }})
+    needs: plan
+    if: ${{ needs.plan.outputs.mode != 'skip' }}
+    runs-on: >-
+      ${{ (inputs.platform == 'macos' || (github.event_name == 'push' && (startsWith(github.ref_name, 'fix/macos-tabs-') || startsWith(github.ref_name, 'fix/macos-auto-update'))))
+          && 'macos-15' || inputs.platform == 'macos-intel' && 'macos-15-intel' ||
+            inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-24.04' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Enable long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+
+      - name: Install System Dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libx11-dev libxkbfile-dev libsecret-1-dev libfontconfig-dev \
+            xvfb libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 \
+            libdrm2 libgtk-3-0 libgbm1 libasound2t64 fonts-noto-cjk
+
+      - uses: ./.github/actions/setup
+        with:
+          desktop-only: 'true'
+
+      - name: Cache Electron binary
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+          key: electron-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            electron-${{ runner.os }}-
+
+      - name: Cache compiled native modules
+        id: native-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .cache/native-modules
+          key: native-modules-v1-${{ runner.os }}-${{ runner.arch }}-e2e-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
+
+      # Run postinstall: restore/download Electron, patch-package, restore or
+      # rebuild native modules, minify locales, and emit Muya typings.
+      - name: Run postinstall
+        run: pnpm tsx scripts/postinstall.ts
+        env:
+          CXXFLAGS: ${{ runner.os == 'macOS' && '-std=gnu++20 -stdlib=libc++' || '' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_user_agent: 'pnpm'
+          USE_ELECTRON_CLANG: ${{ runner.os == 'Linux' && '0' || '' }}
+          NATIVE_MODULE_CACHE_DIR: .cache/native-modules
+          SKIP_ELECTRON_REBUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '' }}
+
+      - name: Build app
+        env:
+          AUTUMNMARK_LICENSE_TEST_BUILD: '1'
+        run: pnpm build
+
+      - name: Verify standalone drawing saves on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          pnpm -C packages/desktop exec vitest run test/unit/specs/startup-state-contracts.spec.ts
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/excalidraw.spec.ts -g 'standalone drawing'
+
+      - name: Verify tab gestures and native menu handoff on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/theme-picker.spec.ts test/e2e/pointer-gestures.spec.ts test/e2e/theme-plugins.spec.ts test/e2e/editor-input.spec.ts \
+            -g 'switching tabs and discarding|returning focus waits|context menu keeps|context click and real pane|fast crossing|independent theme installs|after Chinese IME confirmation'
+
+      - name: Verify quick insert undo, heading input and sidebar interactions on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/editor-input.spec.ts test/e2e/issue-85-sidebar.spec.ts test/e2e/toc-active-heading.spec.ts \
+            -g 'undoing |split source opens the slash menu|a heading edit composed|sidebar action spacing|the last outline row'
+
+      - name: Verify settings, bottom-right buttons and tab reuse on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/theme-prewarm.spec.ts test/e2e/community-edition.spec.ts
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/preferences-window.spec.ts test/e2e/theme-picker.spec.ts test/e2e/retained-tab-viewport.spec.ts \
+            -g 'prepared window|File menu hover|approaching File|other File commands|submenu traversal|stale menu messages|bottom-right buttons|corner context menus|partially scrolled cover|five small Markdown tabs'
+
+      - name: Verify theme studio dropdowns and featured updates on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/theme-studio.spec.ts test/e2e/featured-downloads.spec.ts -g 'theme studio dropdowns|sidebar theme picker exposes'
+
+      - name: Verify viewport activation on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/large-file-caret-scroll.spec.ts
+
+      - name: Verify tab recovery and code typography on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/session-recovery-single.spec.ts test/e2e/issue-3652-auto-reload.spec.ts \
+            test/e2e/code-block-theme.spec.ts -g 'conflicting recovered|missing recovered|Issue #3652|32px code blocks'
+
+      - name: Verify release notice, shortcuts, and Muya list edits on release branches
+        if: github.event_name == 'push' && startsWith(github.ref_name, 'release/')
+        run: |
+          pnpm -C packages/desktop exec vitest run \
+            test/unit/specs/release-notice.spec.ts \
+            test/unit/specs/listen-for-main-undo.spec.ts \
+            test/unit/specs/large-file-caret-scroll.spec.ts \
+            test/unit/specs/format-menu-state.spec.ts \
+            test/unit/specs/muya-shortcuts.spec.ts \
+            test/unit/specs/source-heading-shortcuts.spec.ts \
+            test/unit/specs/locale-validation.spec.ts \
+            test/unit/specs/data-center-startup.spec.ts
+          pnpm -C packages/muya test
+          xvfb-run --auto-servernum pnpm -C packages/desktop exec playwright test --reporter=list,github \
+            test/e2e/release-notice.spec.ts
+
+      - name: Run E2E Tests
+        shell: bash
+        env:
+          TEST_MODE: ${{ needs.plan.outputs.mode }}
+          TEST_SPECS: ${{ needs.plan.outputs.specs }}
+          TEST_GREP: ${{ inputs.grep }}
+          SHARD_INDEX: ${{ matrix.shard }}
+          SHARD_TOTAL: ${{ needs.plan.outputs.shard-total }}
+        run: |
+          cmd=(pnpm -C packages/desktop exec playwright test --reporter=list,github)
+          if [[ -n "$TEST_SPECS" ]]; then
+            for spec in $TEST_SPECS; do
+              if [[ "$spec" == test/e2e/* ]]; then
+                cmd+=("$spec")
+              else
+                cmd+=("test/e2e/$spec")
+              fi
+            done
+          else
+            cmd+=(test/e2e)
+          fi
+
+          if [[ -n "$TEST_GREP" ]]; then
+            cmd+=("--grep=$TEST_GREP")
+          elif [[ "$TEST_MODE" == "full" && "$SHARD_TOTAL" -gt 1 ]]; then
+            cmd+=("--shard=${SHARD_INDEX}/${SHARD_TOTAL}")
+          fi
+
+          echo "Running: ${cmd[*]}"
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            xvfb-run --auto-servernum "${cmd[@]}"
+          else
+            "${cmd[@]}"
+          fi

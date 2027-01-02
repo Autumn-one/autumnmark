@@ -1,0 +1,33 @@
+name: Check out donor components
+description: Only for trusted release tags in the official build environment
+inputs:
+  deploy-key:
+    required: true
+    description: Read-only key restricted to the private component repository
+runs:
+  using: composite
+  steps:
+    - name: Resolve the locked revision
+      id: lock
+      shell: bash
+      run: |
+        set -eu
+        revision=$(cat packages/desktop/pro-revision)
+        [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || exit 1
+        echo "revision=$revision" >> "$GITHUB_OUTPUT"
+    - uses: actions/checkout@v7.0.1
+      with:
+        repository: Autumn-one/autumnmark-pro
+        ref: ${{ steps.lock.outputs.revision }}
+        path: packages/desktop/.pro
+        ssh-key: ${{ inputs.deploy-key }}
+        persist-credentials: false
+    - name: Confirm the private checkout
+      shell: bash
+      run: |
+        set -eu
+        cd packages/desktop
+        test "$(git -C .pro rev-parse HEAD)" = "$(cat pro-revision)"
+        test "$(cat .pro/host-api)" = "1"
+        test -f .pro/src/main.ts
+        test -f .pro/src/renderer.ts

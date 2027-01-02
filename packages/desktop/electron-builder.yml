@@ -1,0 +1,230 @@
+# NSIS derives the Windows uninstall key from appId. Keep it in sync with APP_ID in src/shared/brand.ts.
+appId: io.github.autumn-one.autumnmark
+productName: AutumnMark
+beforePack: ./build/prepareDesktop.cjs
+afterAllArtifactBuild: ./build/installerBudget.cjs
+# The packaged name determines the updater cache and Linux package name.
+extraMetadata:
+  name: autumnmark
+publish:
+  provider: github
+  owner: Autumn-one
+  repo: autumnmark
+  # Older releases used MarkText's install identity. Match scripts/merge-release-artifacts.py.
+  channel: autumnmark
+directories:
+  buildResources: build
+  output: ../../dist
+files:
+  - package.json
+  - '!node_modules/**/*.js.map'
+  - '!node_modules/**/*.cjs.map'
+  - '!node_modules/**/*.mjs.map'
+  - '!node_modules/**/*.ts.map'
+  - '!node_modules/@vscode/ripgrep/{jsconfig.json,*.md}'
+  - '!node_modules/@vscode/ripgrep/lib/download.js'
+  - '!node_modules/@vscode/ripgrep/lib/postinstall.js'
+  # electron-rebuild copies ced.node to bin/, but ced's bindings loader uses build/Release.
+  - '!node_modules/ced/{bin,vendor,build/vendor,ced.cpp}'
+  - '!node_modules/ced/build/Release/compact_enc_det.a'
+  - '!node_modules/native-keymap/{src,deps}'
+  - '!node_modules/**/{*.vcxproj,*.vcxproj.filters}'
+  - '!node_modules/**/build/Release/{*.lib,*.exp,*.ilk,*.pdb,*.iobj,*.ipdb}'
+  - '!node_modules/**/build/Release/obj'
+  # Other out directories may contain local preview builds.
+  - from: out
+    to: out
+    filter:
+      - 'main/**/*'
+      - 'preload/**/*'
+      - 'renderer/**/*'
+extraResources:
+  - from: ../../LICENSE
+    to: LICENSE-AutumnMark.txt
+  - from: ../../NOTICE
+    to: NOTICE-AutumnMark.txt
+  - from: build/icons
+    to: icons
+    filter:
+      - '*.ico'
+  - from: static
+    to: static
+    filter:
+      - '**/*'
+      - '!locales/**/!(*.min).json'
+npmRebuild: false
+electronLanguages: # Keep Chromium/AppKit locales for the UI languages MarkText supports
+  # Values must cover both spellings: "xx-YY" .pak files on Windows/Linux and
+  # "xx_YY" .lproj bundles on macOS. Keeping them lets OS-provided strings
+  # (e.g. the macOS Window management items) localize on non-English systems;
+  # the in-built locales are still the source for the app's own UI.
+  - en-US
+  - en
+  - de
+  - es
+  - fr
+  - it
+  - ja
+  - ko
+  - nl
+  - pt-BR
+  - pt-PT
+  - pt_BR
+  - pt_PT
+  - ru
+  - tr
+  - zh-CN
+  - zh-TW
+  - zh_CN
+  - zh_TW
+
+electronFuses:
+  # The installed Skill invokes its bundled bridge with the app's Electron runtime.
+  runAsNode: true
+  # Node's CLI parser inside Electron rejects `--debug` (DEP0062, exit 9) before
+  # MarkText can read it (#5409). With this fuse off the packaged app ignores
+  # Node's inspector flags, so `--debug` reaches MarkText.
+  enableNodeCliInspectArguments: false
+  # Flipping a fuse rewrites the Electron Framework binary, invalidating the
+  # ad-hoc signature its linker wrote. Unsigned macOS arm64 builds are then
+  # killed on launch (Code Signature Invalid), so re-sign ad-hoc after flipping.
+  resetAdHocDarwinSignature: true
+
+asarUnpack:
+  - resources/**
+win:
+  extraResources:
+    - from: out/autumnmark_glass.dll
+      to: autumnmark_glass.dll
+    - from: build/windows/glass/LICENSE-rf-glass.txt
+      to: LICENSE-rf-glass.txt
+    - from: out/AutumnMarkUpdater.exe
+      to: AutumnMarkUpdater.exe
+  # NSIS uses the executable name for its default directory. Keep it consistent across updates.
+  executableName: autumnmark-editor
+  artifactName: 'autumnmark-win-${arch}-${version}.${ext}'
+  target:
+    - target: 'nsis'
+      arch: [x64]
+    - target: 'zip'
+      arch: [x64]
+    - target: '7z'
+      arch: [x64]
+  icon: static/icon.ico
+nsis:
+  artifactName: 'autumnmark-win-${arch}-${version}-setup.${ext}'
+  shortcutName: ${productName}
+  uninstallDisplayName: ${productName}
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  include: windows/installer.nsh
+mac:
+  extraResources:
+    - from: out/AutumnMarkUpdater
+      to: AutumnMarkUpdater
+  fileAssociations:
+    - ext: [md, markdown, mmd, mdown, mdtxt, mdtext]
+      name: Markdown
+      description: Markdown document
+      mimeType: text/markdown
+      role: Editor
+      icon: icons/md.ico
+  artifactName: 'autumnmark-mac-${arch}-${version}.${ext}'
+  entitlementsInherit: build/mac/entitlements.mac.plist
+  extendInfo:
+    - NSCameraUsageDescription: Application requests access to the device's camera.
+    - NSDocumentsFolderUsageDescription: Application requests access to the user's Documents folder.
+    - NSDownloadsFolderUsageDescription: Application requests access to the user's Downloads folder.
+  icon: static/icon.icns
+  notarize: false
+  target:
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
+dmg:
+  artifactName: 'autumnmark-mac-${arch}-${version}.${ext}'
+  filesystem: APFS
+  contents:
+    - x: 410
+      y: 240
+      type: 'link'
+      path: '/Applications'
+    - x: 130
+      y: 240
+      type: 'file'
+linux:
+  artifactName: 'autumnmark-linux-${version}.${ext}'
+  executableName: 'autumnmark'
+  description: 'A desktop Markdown editor with live preview, mind maps and drawing tools.'
+  maintainer: 'MarkText Contributors'
+  category: 'Office;TextEditor;Utility'
+  mimeTypes:
+    - 'text/markdown'
+  icon: 'static/icon.png'
+  desktop:
+    entry:
+      StartupWMClass: 'AutumnMark'
+      Keywords: 'autumnmark;markdown;'
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: snap
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+    - target: rpm
+      arch: [x64]
+    - target: tar.gz
+      arch: [x64]
+  fileAssociations:
+    - ext: 'md'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'markdown'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mmd'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdown'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdtxt'
+      name: 'Markdown'
+      description: 'Markdown document'
+    - ext: 'mdtext'
+      name: 'Markdown'
+      description: 'Markdown document'
+# Setting `depends` replaces electron-builder's default list, so the defaults are
+# repeated here. The last two entries are added: Electron links libasound.so.2
+# and libgbm.so.1, and without them a minimal system installs the package but
+# the app cannot start. Newer GTK pulls in libgbm, Ubuntu 22.04's does not.
+deb:
+  depends:
+    - 'libgtk-3-0'
+    - 'libnotify4'
+    - 'libnss3'
+    - 'libxss1'
+    - 'libxtst6'
+    - 'xdg-utils'
+    - 'libatspi2.0-0'
+    - 'libuuid1'
+    - 'libsecret-1-0'
+    - 'libasound2t64 | libasound2'
+    - 'libgbm1'
+rpm:
+  depends:
+    - 'gtk3'
+    - 'libnotify'
+    - 'nss'
+    - 'libXScrnSaver'
+    - '(libXtst or libXtst6)'
+    - 'xdg-utils'
+    - 'at-spi2-core'
+    - '(libuuid or libuuid1)'
+    - '(alsa-lib or libasound2)'
+    - '(mesa-libgbm or libgbm1)'

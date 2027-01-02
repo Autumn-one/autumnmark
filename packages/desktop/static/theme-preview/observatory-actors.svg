@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="210" viewBox="0 0 520 210" role="img" aria-label="PlantUML use-case diagram for Autumn Ridge field station">
+  <rect x="1" y="1" width="518" height="208" rx="10" fill="#f6f4ec" stroke="#c8d2cb"/>
+  <rect x="142" y="18" width="236" height="174" rx="8" fill="#ffffff" stroke="#8aa599" stroke-dasharray="5 3"/>
+  <text x="260" y="36" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#2f5246" text-anchor="middle">Autumn Ridge Station</text>
+
+  <!-- Left Actor: Observer -->
+  <g stroke="#345a4f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="58" cy="76" r="11"/>
+    <path d="M58 87v32m-20-20h40M42 142l16-23 16 23"/>
+  </g>
+  <text x="58" y="162" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#243c34" text-anchor="middle">Observer</text>
+
+  <!-- Right Actor: Sensor -->
+  <g stroke="#345a4f" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="436" y="72" width="44" height="36" rx="6" fill="#e7f0ea"/>
+    <line x1="458" y1="72" x2="458" y2="56"/>
+    <circle cx="458" cy="53" r="3" fill="#345a4f"/>
+    <line x1="445" y1="86" x2="471" y2="86"/>
+    <line x1="445" y1="95" x2="465" y2="95"/>
+  </g>
+  <text x="458" y="128" font-family="system-ui, sans-serif" font-size="13" font-weight="600" fill="#243c34" text-anchor="middle">Sensor</text>
+
+  <!-- Use cases -->
+  <g stroke="#4a7465" stroke-width="1.5" fill="#e6efe9">
+    <ellipse cx="260" cy="68" rx="76" ry="20"/>
+    <ellipse cx="260" cy="118" rx="76" ry="20"/>
+    <ellipse cx="260" cy="166" rx="76" ry="18"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="12.5" fill="#223b32" text-anchor="middle">
+    <text x="260" y="72">Record Field Notes</text>
+    <text x="260" y="122">Log Telemetry</text>
+    <text x="260" y="170">Archive Night Sky</text>
+  </g>
+
+  <!-- Associations -->
+  <g stroke="#3f6659" stroke-width="1.5" fill="none">
+    <line x1="82" y1="96" x2="184" y2="70"/>
+    <line x1="82" y1="108" x2="184" y2="164"/>
+    <line x1="436" y1="92" x2="336" y2="116"/>
+    <line x1="260" y1="88" x2="260" y2="98" stroke-dasharray="3 2"/>
+  </g>
+</svg>

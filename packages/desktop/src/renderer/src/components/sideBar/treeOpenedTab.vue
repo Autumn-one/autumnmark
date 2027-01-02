@@ -1,0 +1,133 @@
+<template>
+  <div
+    class="opened-file"
+    :title="file.pathname"
+    :aria-label="file.isPreview ? t('editor.tabs.preview', { name: file.filename }) : file.filename"
+    :aria-current="selectedTabId === file.id || undefined"
+    :class="[
+      {
+        active: selectedTabId === file.id,
+        preview: file.isPreview,
+        unsaved: !file.isSaved
+      }
+    ]"
+    :data-id="file.id"
+    :data-pane-id="editorStore.getPaneIdForTab(file.id)"
+    @pointerenter="enterTabHover($event, file.id, editorStore.getPaneIdForTab(file.id) ?? undefined, selectedTabId === file.id)"
+    @pointerleave="leaveTabHover(file.id)"
+    @pointerdown="editorStore.PRESS_TAB($event, file)"
+    @click="editorStore.CLICK_TAB($event, file)"
+    @click.middle.stop.prevent="removeFileInTab(file)"
+    @contextmenu.stop.prevent="showContextMenu($event, file, editorStore.getPaneIdForTab(file.id) ?? undefined)"
+  >
+    <button
+      type="button"
+      class="plain-button close-icon"
+      @pointerenter="cancelTabHover"
+      :aria-label="t('editor.tabs.close', { name: file.filename })"
+      @click.stop="removeFileInTab(file)"
+    >
+      <el-icon :size="10">
+        <Close />
+      </el-icon>
+    </button>
+    <pdf-icon v-if="isPdfPath(file.pathname)" />
+    <image-icon v-else-if="isImageViewerPath(file.pathname)" />
+    <span class="name">{{ file.filename }}</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import PdfIcon from '../pdfIcon.vue'
+import ImageIcon from '../imageIcon.vue'
+import { isPdfPath } from '@shared/pdf'
+import { isImageViewerPath } from '@shared/imageViewer'
+import { storeToRefs } from 'pinia'
+import { useI18n } from 'vue-i18n'
+import { useEditorStore } from '@/store/editor'
+import { cancelTabHover, enterTabHover, leaveTabHover } from '@/services/tabHover'
+import { Close } from '@element-plus/icons-vue'
+import { showContextMenu } from '../../contextMenu/tabs'
+import type { TabDescriptor } from './types'
+
+defineProps<{
+  file: TabDescriptor
+}>()
+
+const { t } = useI18n()
+const editorStore = useEditorStore()
+
+const { selectedTabId } = storeToRefs(editorStore)
+
+const removeFileInTab = (file: TabDescriptor): void => {
+  editorStore.CLOSE_TAB(file)
+}
+</script>
+
+<style scoped>
+.opened-file {
+  /* The close control and save dot share the section chevron's center line. */
+  --indicator-center: 13px;
+  display: flex;
+  box-sizing: border-box;
+  min-width: 0;
+  user-select: none;
+  height: 28px;
+  line-height: 28px;
+  padding: 0 7px 0 26px;
+  border-radius: 6px;
+  position: relative;
+  color: var(--sideBarColor);
+  /* Clipped rather than `display: none` while the row is not hovered, so the
+     button stays reachable with Tab and shows itself once focused. */
+  & > .close-icon {
+    position: absolute;
+    top: 4px;
+    left: calc(var(--indicator-center) - 10px);
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    opacity: 0;
+  }
+  &:hover > .close-icon,
+  & > .close-icon:focus-visible {
+    opacity: 1;
+  }
+  & > .close-icon:hover {
+    color: var(--focusColor);
+    background-color: var(--floatHoverColor);
+  }
+  &:hover {
+    background: var(--sideBarItemHoverBgColor);
+  }
+  & > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+.opened-file.active {
+  background: var(--themeColor10);
+  color: var(--editorColor80);
+  font-weight: 600;
+}
+.opened-file.preview > .name {
+  font-style: italic;
+}
+.unsaved.opened-file::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--highlightThemeColor);
+  position: absolute;
+  top: 50%;
+  left: calc(var(--indicator-center) - 3.5px);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.unsaved.opened-file:hover::before,
+.unsaved.opened-file:has(> .close-icon:focus-visible)::before {
+  visibility: hidden;
+}
+</style>

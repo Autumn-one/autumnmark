@@ -1,0 +1,78 @@
+@media screen {
+    .mu-spoiler {
+        --mu-spoiler-ink: var(--editor-color, #384252);
+        --mu-spoiler-accent: var(--theme-color, #248663);
+        border-radius: 0.26em;
+        box-decoration-break: clone;
+    }
+
+    .mu-spoiler[role='button'] {
+        cursor: pointer;
+        padding-block: 0.04em;
+        padding-inline: 0.14em;
+    }
+
+    .mu-spoiler[aria-expanded='false'] {
+        background-color: color-mix(in srgb, var(--mu-spoiler-accent) 13%, transparent);
+        background-image: radial-gradient(
+            circle,
+            color-mix(in srgb, var(--mu-spoiler-ink) 28%, transparent) 0.7px,
+            transparent 1px
+        );
+        background-size: 5px 5px;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mu-spoiler-ink) 9%, transparent);
+    }
+
+    .mu-spoiler[aria-expanded='false']:hover {
+        background-color: color-mix(in srgb, var(--mu-spoiler-accent) 24%, transparent);
+    }
+
+    /* The whole subtree is masked together so a nested highlight cannot restore a text color. */
+    .mu-spoiler[aria-expanded='false'] > .mu-spoiler-body {
+        color: transparent !important;
+        text-shadow: none !important;
+
+        opacity: 0 !important;
+        -webkit-text-fill-color: transparent !important;
+    }
+
+    .mu-spoiler[aria-expanded='false']::selection,
+    .mu-spoiler[aria-expanded='false'] *::selection {
+        color: transparent !important;
+        text-shadow: none !important;
+
+        background: transparent !important;
+    }
+
+    .mu-spoiler[aria-expanded='true'],
+    .mu-spoiler-editing {
+        background: color-mix(in srgb, var(--mu-spoiler-accent) 9%, transparent);
+        box-shadow: inset 0 -1px color-mix(in srgb, var(--mu-spoiler-accent) 65%, transparent);
+    }
+
+    .mu-spoiler[role='button']:focus-visible {
+        outline: 2px solid var(--mu-spoiler-accent);
+        outline-offset: 1px;
+    }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    .mu-spoiler[role='button'] {
+        transition: background-color 130ms ease;
+    }
+}
+
+@media screen and (forced-colors: active) {
+    .mu-spoiler[aria-expanded='false'] {
+        background: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .mu-spoiler[role='button']:focus-visible {
+        outline-color: Highlight;
+    }
+
+    .mu-spoiler[aria-expanded='true'] {
+        text-decoration: underline dotted;
+    }
+}

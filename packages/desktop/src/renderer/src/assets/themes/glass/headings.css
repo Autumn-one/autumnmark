@@ -1,0 +1,234 @@
+@scope (.mu-container) to (pre, figure, table, :is(.mu-atx-heading, .mu-setext-heading):has(.mu-inline-image, .mu-embedded-image, .mu-embedded-video, video)) {
+  :scope :is(.mu-atx-heading, .mu-setext-heading) {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    max-width: 100%;
+    font-weight: 700;
+    letter-spacing: .025em;
+    line-height: 1.42;
+    overflow-wrap: anywhere;
+    break-after: avoid;
+    --strong-color: currentColor;
+    --link-color: currentColor;
+  }
+
+  :scope :is(.mu-atx-heading, .mu-setext-heading):not(.mu-active) > .mu-content {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+
+  :scope :is(.mu-atx-heading, .mu-setext-heading)::before,
+  :scope :is(.mu-atx-heading, .mu-setext-heading)::after {
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :scope h1:is(.mu-atx-heading, .mu-setext-heading) {
+    margin-block: 1em .55em;
+    padding-bottom: .28em;
+    color: var(--h1Color);
+    font-size: clamp(1.45em, 5.2cqi, 2.1875em);
+    letter-spacing: .045em;
+    line-height: 1.36;
+    background: var(--glass-beam) left bottom / min(100%, 4.5em) 3px no-repeat;
+  }
+
+  /* Only the opening title reserves room for art. The gutter holds the fold and copy controls. */
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type {
+    --cover-art: min(35cqi, 285px);
+    --cover-x: clamp(12px, 4.6cqi, 42px);
+    --cover-y: clamp(.7em, 5cqi, 42px);
+    margin-block-start: .65em;
+    padding: var(--cover-y) calc(var(--cover-art) + 1cqi) var(--cover-y) var(--cover-x);
+    font-size: clamp(1.58em, 5.5cqi, 2.375em);
+    color: var(--glass-cover-ink);
+    background:
+      var(--glass-beam) left var(--cover-x) bottom calc(var(--cover-y) - .15em) / min(32cqi, 5em) 3px no-repeat,
+      var(--glass-dew) right 3% center / var(--cover-art) auto no-repeat,
+      var(--glass-cover);
+    border: 1px solid var(--glass-edge);
+    border-radius: clamp(12px, 3cqi, 20px);
+    box-shadow: var(--glass-bevel), inset 0 0 2px 1px var(--glass-rim), 0 8px 18px -8px var(--glass-shadow);
+  }
+
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type::before {
+    content: '';
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    background: var(--glass-rays) center / 100% 100% no-repeat;
+    opacity: var(--glass-ray-opacity);
+  }
+
+  :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type::after {
+    content: '';
+    z-index: -1;
+    right: 3%;
+    top: 55%;
+    width: var(--cover-art);
+    aspect-ratio: 2;
+    translate: 0 -50%;
+    rotate: 16deg;
+    background: var(--glass-leaf) center / contain no-repeat;
+    filter: saturate(1.23) drop-shadow(2px 6px 5px rgb(12 56 106 / 32%));
+  }
+
+  :scope :is(h2,h3,h4,h5,h6):is(.mu-atx-heading, .mu-setext-heading)::before {
+    content: '';
+    inset-inline-start: 0;
+    top: calc(.71em + var(--pane-offset, 0px));
+    width: var(--pane-size);
+    height: var(--pane-size);
+    transform: translateY(-50%);
+  }
+
+  /* The atlas has one, two and three panes per row, with daylight above night. */
+  :scope :is(h2,h3,h4):is(.mu-atx-heading, .mu-setext-heading)::before {
+    background: var(--glass-panes) var(--pane-column) var(--glass-pane-row) / 300% 200% no-repeat;
+    filter: drop-shadow(0 2px 2px var(--glass-rule));
+  }
+
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading) {
+    --pane-size: 1.28em;
+    --pane-column: 100%;
+    font-size: clamp(1.5em, 4.75cqi, 1.875em);
+    color: var(--h2Color);
+    font-weight: 740;
+    letter-spacing: .038em;
+    margin-block: 1.2em .53em;
+    padding-block-end: .43em;
+    padding-inline-start: 1.65em;
+    background:
+      linear-gradient(90deg, var(--glass-sky), var(--glass-aqua) 15%, var(--glass-lilac) 34%, transparent 87%) left bottom / 100% 1.5px no-repeat,
+      linear-gradient(90deg, transparent, var(--glass-rim) 15%, transparent 85%) left bottom 2px / 75% 3px no-repeat,
+      radial-gradient(ellipse 62% 21% at 12% 105%, var(--glass-glow), transparent 88%);
+  }
+
+  :scope h2:is(.mu-atx-heading, .mu-setext-heading)::after {
+    content: '';
+    bottom: -5.5px;
+    left: 24%;
+    width: 14px;
+    height: 14px;
+    background: radial-gradient(white, var(--glass-sky) 50%, var(--glass-lilac));
+    clip-path: polygon(50% 0,60% 37%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 37%);
+  }
+
+  :scope h3.mu-atx-heading {
+    --pane-size: 1.12em;
+    --pane-column: 50%;
+    --pane-offset: .12em;
+    width: fit-content;
+    color: var(--h3Color);
+    font-size: clamp(1.3125em, 3.9cqi, 1.5625em);
+    margin-block: 1.2em .48em;
+    padding-block: var(--pane-offset);
+    padding-inline: 1.54em 1.1em;
+  }
+
+  :scope h3.mu-atx-heading::after {
+    content: '';
+    z-index: -1;
+    inset: 2px 0 1px .48em;
+    clip-path: polygon(.5em 0, 100% 0, calc(100% - .52em) 100%, 0 100%);
+    background:
+      linear-gradient(109deg, transparent calc(100% - 18px), var(--glass-rim) calc(100% - 17px), transparent calc(100% - 16px)),
+      linear-gradient(101deg, var(--glass-glow), var(--glass-frost)),
+      var(--glass-wash);
+    box-shadow: inset 0 1px var(--glass-rim), inset 0 -1px var(--glass-edge);
+  }
+
+  :scope h4.mu-atx-heading {
+    --pane-size: .89em;
+    --pane-column: 0%;
+    margin-block: 1.18em .43em;
+    padding-inline-start: 1.37em;
+    color: var(--h4Color);
+    font-size: clamp(1.1875em, 3.3cqi, 1.3125em);
+    font-weight: 675;
+  }
+
+  :scope h5.mu-atx-heading {
+    --pane-size: .59em;
+    margin-block: 1.16em .39em;
+    padding-inline-start: 1.22em;
+    color: var(--h5Color);
+    font-size: clamp(1.0625em, 2.88cqi, 1.125em);
+    font-weight: 630;
+    letter-spacing: .045em;
+  }
+
+  :scope h5.mu-atx-heading::before {
+    inset-inline-start: .12em;
+    background: var(--glass-frost);
+    border: 1.8px solid var(--glass-sky);
+    border-radius: 2.5px;
+    transform: translateY(-50%) rotate(45deg);
+    box-shadow: inset 0 1px var(--glass-rim), 0 1px 3px var(--glass-shadow);
+  }
+
+  :scope h6.mu-atx-heading {
+    --pane-size: .45em;
+    width: fit-content;
+    margin-block: 1.15em .4em;
+    padding-inline: 1.09em 3.45em;
+    font-size: .9375em;
+    color: var(--h6Color);
+    font-weight: 600;
+    letter-spacing: .11em;
+  }
+
+  :scope h6.mu-atx-heading::before {
+    inset-inline-start: .12em;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 34% 24%, var(--glass-rim), transparent 49%), linear-gradient(149deg, var(--glass-sky), currentColor);
+    box-shadow: 0 0 0 .7px var(--glass-edge), 0 1px var(--glass-rim);
+  }
+
+  :scope h6.mu-atx-heading::after {
+    content: '';
+    width: 2.85em;
+    height: 4px;
+    inset-inline-end: 0;
+    bottom: calc(.71em - 2px);
+    background: radial-gradient(circle, currentColor 1px, transparent 1.2px) 0 center / 6px 4px repeat-x;
+    mask-image: linear-gradient(90deg, #000b, transparent);
+  }
+
+  @container (max-width: 520px) {
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) { font-size: 1.4em; }
+    :scope h3.mu-atx-heading { font-size: 1.25em; }
+    :scope h4.mu-atx-heading { font-size: 1.125em; }
+    :scope h5.mu-atx-heading { font-size: 1.03em; }
+    :scope h6.mu-atx-heading { font-size: .91em; padding-inline-end: 0; }
+    :scope h6.mu-atx-heading::after { content: none; }
+  }
+
+  @container (max-width: 380px) {
+    :scope > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type { font-size: clamp(1.28em, 7.4cqi, 1.56em); }
+    :scope h1:is(.mu-atx-heading, .mu-setext-heading) { font-size: 1.25em; }
+    :scope h2:is(.mu-atx-heading, .mu-setext-heading) { font-size: 1.2em; }
+    :scope h3.mu-atx-heading { font-size: 1.12em; }
+    :scope h4.mu-atx-heading { font-size: 1.05em; }
+    :scope h5.mu-atx-heading { font-size: 1em; }
+  }
+
+  @media (forced-colors: active) {
+    :scope :is(.mu-atx-heading, .mu-setext-heading) { color: CanvasText !important; background: Canvas !important; padding: 0 !important; }
+    :scope :is(.mu-atx-heading, .mu-setext-heading)::before,
+    :scope :is(.mu-atx-heading, .mu-setext-heading)::after { content: none !important; }
+  }
+}
+
+@media screen {
+  :is([data-motion-theme="liquid-glass"], [data-motion-theme="liquid-glass-light"])
+  .mu-container > h1:is(.mu-atx-heading, .mu-setext-heading):first-of-type::after {
+    animation: glass-leaf-float 8s ease-in-out infinite;
+  }
+}
+@keyframes glass-leaf-float {
+  50% { translate: 0 calc(-50% - 3px); rotate: 13deg; }
+}

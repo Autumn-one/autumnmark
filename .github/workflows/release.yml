@@ -1,0 +1,434 @@
+name: Release AutumnMark
+
+on:
+  push:
+    # Broad trigger so the validate job can reject malformed v-tags
+    # (e.g. `vbad.tag`) instead of them silently not triggering anything.
+    tags:
+      - 'v*'
+      # Preview releases reuse verified build artifacts instead of rebuilding every platform.
+      - '!v*-preview.*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_OAUTH_CLIENT_ID }}
+  AUTUMNMARK_GITHUB_SYNC_CLIENT_ID: ${{ vars.AUTUMNMARK_GITHUB_SYNC_CLIENT_ID }}
+  AUTUMNMARK_GITHUB_SYNC_APP_SLUG: ${{ vars.AUTUMNMARK_GITHUB_SYNC_APP_SLUG }}
+
+jobs:
+  validate:
+    name: Validate tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - name: Validate semver tag
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          # SemVer 2.0.0 with leading "v"
+          if ! [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Tag '$tag' is not a valid semver (expected vX.Y.Z[-prerelease][+build])"
+            exit 1
+          fi
+          echo "Tag '$tag' is valid."
+
+      - name: Match tag to application version
+        run: |
+          node <<'NODE'
+          const expected = process.env.GITHUB_REF_NAME.slice(1)
+          for (const filename of ['./package.json', './packages/desktop/package.json']) {
+            const { version } = require(filename)
+            if (version !== expected) throw new Error(`${filename}: ${version} does not match ${expected}`)
+          }
+          NODE
+
+  verify:
+    name: Verify release code
+    environment: official-donor-build
+    env:
+      AUTUMNMARK_PRO: '1'
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          build-ced: 'true'
+
+      - name: Get the pinned donor features
+        uses: ./.github/actions/checkout-pro
+        with:
+          deploy-key: ${{ secrets.AUTUMNMARK_PRO_READ_KEY }}
+
+      - name: Verify desktop code and unit tests
+        run: pnpm check && pnpm test:unit
+
+      - name: Verify Rust WebAssembly image and word count compatibility
+        env:
+          AM3_TEST_WASM: '1'
+        run: pnpm -C packages/desktop exec vitest run test/unit/specs/compact-image-codec.spec.ts test/unit/specs/word-count.spec.ts
+
+      - name: Run Muya unit tests
+        run: pnpm -C packages/muya test
+
+  build:
+    name: Build (${{ matrix.name }})
+    environment: official-donor-build
+    env:
+      AUTUMNMARK_PRO: '1'
+    needs: validate
+    runs-on: ${{ matrix.os }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-22.04
+            platform: linux
+            arch: x64
+          - name: windows-x64
+            os: windows-latest
+            platform: windows
+            arch: x64
+          - name: macos-arm64
+            os: macos-15-intel
+            platform: macos
+            arch: arm64
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Enable Git long paths on Windows
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: git config --global core.longpaths true
+
+      - name: Install Linux Packaging Dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y icnsutils graphicsmagick xz-utils libx11-dev libxkbfile-dev gnome-keyring libsecret-1-dev libfontconfig-dev rpm
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Setup pnpm + Node + dependencies
+        uses: ./.github/actions/setup
+        with:
+          node-version: '24.14.1'
+          desktop-only: 'true'
+
+      # Key on pnpm-lock.yaml so version bumps in package.json do not bust the cache.
+      - name: Cache Electron binary
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/Library/Caches/electron
+            ~/AppData/Local/electron/Cache
+          key: electron-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            electron-${{ matrix.name }}-
+
+      - name: Cache compiled native modules
+        id: native-cache
+        uses: actions/cache@v6.1.0
+        with:
+          path: .cache/native-modules
+          key: native-modules-v1-${{ matrix.os }}-${{ matrix.name }}-${{ hashFiles('pnpm-lock.yaml', 'packages/desktop/patches/**') }}
+
+      - name: Install Clang 18 for Linux native compilation
+        if: matrix.platform == 'linux' && steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /usr/share/keyrings/llvm.asc > /dev/null
+          echo "deb [signed-by=/usr/share/keyrings/llvm.asc] https://apt.llvm.org/jammy/ llvm-toolchain-jammy-18 main" | sudo tee /etc/apt/sources.list.d/llvm18.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y clang-18 libstdc++-12-dev
+          echo "CC=clang-18" >> "$GITHUB_ENV"
+          echo "CXX=clang++-18" >> "$GITHUB_ENV"
+          echo "CXXFLAGS=-std=c++20" >> "$GITHUB_ENV"
+          clang++-18 --version
+          printf '#include <source_location>\nint main() { return std::source_location::current().line() == 0; }\n' | clang++-18 -std=c++20 -x c++ - -fsyntax-only
+
+      - name: Install optional binaries for both host and target architectures
+        if: matrix.name == 'macos-arm64'
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python <<'PY'
+          from pathlib import Path
+          import yaml
+          path = Path('pnpm-workspace.yaml')
+          config = yaml.safe_load(path.read_text())
+          config['supportedArchitectures'] = {'os': ['current'], 'cpu': ['x64', 'arm64']}
+          path.write_text(yaml.safe_dump(config, sort_keys=False))
+          PY
+          pnpm install --frozen-lockfile --ignore-scripts
+
+      # Electron's V8 headers require C++20 for native modules on macOS.
+      - name: Set C++20 for MacOS
+        if: matrix.platform == 'macos' && steps.native-cache.outputs.cache-hit != 'true'
+        run: |
+          echo "CXXFLAGS=-std=gnu++20 -stdlib=libc++" >> $GITHUB_ENV
+
+      - name: Get the pinned donor features
+        uses: ./.github/actions/checkout-pro
+        with:
+          deploy-key: ${{ secrets.AUTUMNMARK_PRO_READ_KEY }}
+
+      - name: Run postinstall
+        run: pnpm tsx scripts/postinstall.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_user_agent: 'pnpm'
+          USE_ELECTRON_CLANG: ${{ matrix.platform == 'linux' && '0' || '' }}
+          ELECTRON_REBUILD_ARCH: ${{ matrix.name == 'macos-arm64' && 'arm64' || '' }}
+          NATIVE_MODULE_CACHE_DIR: .cache/native-modules
+          SKIP_ELECTRON_REBUILD: ${{ steps.native-cache.outputs.cache-hit == 'true' && '1' || '' }}
+
+      - name: build-linux
+        if: matrix.platform == 'linux'
+        run: pnpm -C packages/desktop run package:linux:${{ matrix.arch }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build-mac
+        if: matrix.name == 'macos-arm64'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          npm_config_arch: arm64
+        run: |
+          pnpm -C packages/desktop exec electron-vite build
+          build_log=$(mktemp "$RUNNER_TEMP/autumnmark-dmg.XXXXXX")
+          if pnpm -C packages/desktop exec electron-builder --mac --arm64 --publish never 2>&1 | tee "$build_log"; then
+            exit 0
+          fi
+          if ! grep -Eq 'hdiutil:.*Resource busy' "$build_log"; then
+            exit 1
+          fi
+          echo "::warning::Retrying macOS packaging after hdiutil reported a busy disk image"
+          pnpm -C packages/desktop exec electron-builder --mac --arm64 --publish never
+
+      - name: Verify Apple Silicon binary architectures
+        if: matrix.name == 'macos-arm64'
+        run: |
+          node <<'NODE'
+          const { existsSync } = require('node:fs')
+          const { join } = require('node:path')
+          const { execFileSync } = require('node:child_process')
+          const contents = 'dist/mac-arm64/AutumnMark.app/Contents'
+          const verify = path => {
+            execFileSync('lipo', [path, '-verify_arch', 'arm64'], { stdio: 'inherit' })
+            console.log('Verified ARM64: ' + path)
+          }
+          verify(join(contents, 'MacOS/AutumnMark'))
+          const updater = join(contents, 'Resources/AutumnMarkUpdater')
+          verify(updater)
+          execFileSync('codesign', ['--verify', updater], { stdio: 'inherit' })
+          const modules = join(contents, 'Resources/app.asar.unpacked/node_modules')
+          for (const path of [
+            'ced/build/Release/ced.node',
+            'keytar/build/Release/keytar.node',
+            'native-keymap/build/Release/keymapping.node'
+          ]) verify(join(modules, path))
+          const ripgrep = join(modules, '@vscode/ripgrep-darwin-arm64/bin/rg')
+          const hasRipgrep = existsSync(ripgrep)
+          if (!hasRipgrep) throw new Error('The ARM64 search binary is missing')
+          verify(ripgrep)
+          NODE
+
+      - name: build-win
+        if: matrix.platform == 'windows'
+        run: pnpm -C packages/desktop run package:win:${{ matrix.arch }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify portable updater and table resizing in the Windows release archive
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $target = Join-Path $env:RUNNER_TEMP 'autumnmark-release-check'
+          Expand-Archive -LiteralPath "dist/autumnmark-win-x64-$version.zip" -DestinationPath $target
+          $env:AUTUMNMARK_PACKAGED_EXE = (Get-Item "$target/autumnmark-editor.exe").FullName
+          node packages/desktop/build/windows/buildUpdater.cjs --verify "$target/resources/AutumnMarkUpdater.exe"
+          pnpm -C packages/desktop exec playwright test packaged-table-layout.spec.ts --reporter=github
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: autumnmark-${{ matrix.name }}
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/*.7z
+            dist/*.dmg
+            dist/*.blockmap
+            dist/*.yml
+            dist/*.AppImage
+            dist/*.snap
+            dist/*.deb
+            dist/*.rpm
+            dist/*.tar.gz
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    # Per-job permissions REPLACE workflow-level ones, so re-declare
+    # both: contents:write to publish the release, actions:read for
+    # download-artifact's Actions API calls.
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v8.0.2
+        with:
+          path: artifacts
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v7.0.0
+        with:
+          python-version: '3.12'
+
+      - name: Verify and collect release assets
+        run: |
+          python -m pip install PyYAML==6.0.3
+          python scripts/merge-release-artifacts.py artifacts dist "${GITHUB_REF_NAME#v}"
+
+      - name: Generate SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          # Deterministic ordering so identical inputs always produce identical output
+          find . -maxdepth 1 -type f ! -name 'SHA256SUMS.txt' -printf '%f\n' \
+            | LC_ALL=C sort \
+            | xargs -I{} sha256sum "{}" > SHA256SUMS.txt
+          echo "---"
+          cat SHA256SUMS.txt
+
+      - name: Compose release notes body
+        env:
+          IS_PRERELEASE: ${{ contains(github.ref_name, '-') }}
+        run: |
+          highlights=$(awk -v heading="## AutumnMark ${GITHUB_REF_NAME#v}" '
+            $0 == heading { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' packages/website/content/docs/CHANGELOG.md)
+          highlights_zh=""
+          if [[ -f packages/website/content/docs/CHANGELOG.zh-CN.md ]]; then
+            highlights_zh=$(awk -v heading="## AutumnMark ${GITHUB_REF_NAME#v}" '
+              $0 == heading { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' packages/website/content/docs/CHANGELOG.zh-CN.md)
+          fi
+          {
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              echo "## ❗ This is a pre-release"
+              echo "- May contain bugs and unfinished features."
+              echo ""
+            fi
+            if [[ -n "$highlights_zh" ]]; then
+              printf '## 更新内容\n%s\n\n' "$highlights_zh"
+            fi
+            if [[ -n "$highlights" ]]; then
+              printf '## What’s new\n%s\n\n' "$highlights"
+            fi
+            echo "## First installation of the independent version"
+            echo "If you use AutumnMark 0.24.8 or earlier, download the new installer below. On Windows, uninstall the old AutumnMark first and keep its settings when prompted. The current version uses its own settings directory and can coexist with MarkText."
+            echo ""
+            echo "从 0.24.8 或更早版本升级时，请在下方下载安装包。Windows 用户请先卸载旧版 AutumnMark，并在提示时保留设置。新版使用独立的设置目录，可以与 MarkText 共存。"
+            echo ""
+            echo "## ⚠️ Note for macOS users"
+            echo "The Apple Silicon build is ad hoc signed and is not notarized by Apple. For a manual installation, verify the DMG checksum before opening it. Quit AutumnMark before replacing the app in Applications."
+            echo ""
+            echo "## Verifying downloads"
+            echo "All artifacts are listed with their SHA-256 in \`SHA256SUMS.txt\`. Verify with:"
+            echo '```'
+            echo 'sha256sum -c SHA256SUMS.txt --ignore-missing'
+            echo '```'
+          } > release_body.md
+
+      - name: Select previous stable release
+        id: release-base
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
+          previous_tag=$(python scripts/select-release-base.py "${GITHUB_REF_NAME}" --allow-first-release < releases.json)
+          # Archived release tags have a separate root, so GitHub cannot compare them to this build.
+          if [[ -n "$previous_tag" ]] && ! git merge-base "refs/tags/$previous_tag" HEAD > /dev/null; then
+            previous_tag=''
+          fi
+          echo "previous_tag=${previous_tag}" >> "$GITHUB_OUTPUT"
+          echo "Release notes range: ${previous_tag}...${GITHUB_REF_NAME}"
+
+      # Immutable-release repos forbid adding assets to an already-published
+      # release, and action-gh-release publishes before uploading the assets.
+      # Create the release as a draft (assets allowed), then promote it to a
+      # published release in the next step.
+      - name: Create draft release with assets
+        uses: softprops/action-gh-release@v3.0.3
+        with:
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: ${{ steps.release-base.outputs.previous_tag != '' }}
+          previous_tag: ${{ steps.release-base.outputs.previous_tag }}
+          name: ${{ github.ref_name }}
+          body_path: release_body.md
+          fail_on_unmatched_files: true
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Promote draft to published release
+        run: gh release edit "${GITHUB_REF_NAME}" --draft=false --repo "${GITHUB_REPOSITORY}"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  sync-develop:
+    name: Sync develop with release
+    needs: release
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: write
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward develop when cleanly ahead
+        run: |
+          git fetch origin develop
+          if git merge-base --is-ancestor origin/develop HEAD; then
+            git push origin HEAD:refs/heads/develop
+            echo "Fast-forwarded develop to ${GITHUB_REF_NAME}."
+          else
+            echo "::notice::develop has diverged from ${GITHUB_REF_NAME}; merge the release branch via PR."
+          fi

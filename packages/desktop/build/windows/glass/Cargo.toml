@@ -1,0 +1,28 @@
+[package]
+name = "autumnmark-glass"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "Elastic-2.0"
+
+[lib]
+crate-type = ["cdylib"]
+path = "lib.rs"
+
+[dependencies]
+windows = { version = "0.62.2", features = [
+    "Graphics_Effects", "System", "UI_Composition_Desktop",
+    "Win32_Graphics_Direct2D_Common", "Win32_Graphics_Dwm",
+    "Win32_System_WinRT_Composition", "Win32_System_WinRT_Graphics_Direct2D",
+] }
+windows-collections = "0.3.2"
+windows-core = "0.62.2"
+windows-numerics = "0.3.1"
+rf-glass = { git = "https://github.com/gelenmedya/rustyfiles", rev = "7adc4024de7b043319a4e6da4165a7ed79d182ca" }
+
+[profile.release]
+opt-level = "s"
+strip = true
+lto = "thin"
+codegen-units = 1
+panic = "unwind"

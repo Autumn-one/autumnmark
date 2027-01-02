@@ -1,0 +1,326 @@
+.mu-kanban {
+    --mu-board-ink: var(--editor-color, #394553);
+    --mu-board-edge: color-mix(in srgb, var(--mu-board-ink) 12%, transparent);
+    display: grid;
+    grid-template-columns: repeat(var(--mu-board-columns, 2), minmax(0, 1fr));
+    gap: 12px;
+
+    color: var(--mu-board-ink);
+    container: mu-board / inline-size;
+    margin-block: 0.75em 1.2em;
+}
+
+.mu-kanban:has(> .mu-kanban-column:nth-child(3)) {
+    --mu-board-columns: 3;
+}
+
+.mu-kanban:has(> .mu-kanban-column:nth-child(4)) {
+    --mu-board-columns: 4;
+}
+
+.mu-kanban:has(> .mu-kanban-column:nth-child(5)) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+
+.mu-kanban[hidden],
+.mu-read-only .mu-rich-bar[data-kind='kanban'] {
+    display: none !important;
+}
+
+.mu-kanban-column {
+    --mu-lane: var(--mu-rich-accent);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px 6px;
+    align-content: start;
+    align-items: center;
+    min-width: 0;
+    padding: 10px;
+
+    overflow-wrap: anywhere;
+
+    background: color-mix(in srgb, var(--mu-lane) 6%, transparent);
+    border: 1px solid var(--mu-board-edge);
+    border-radius: 14px;
+}
+
+.mu-kanban-column:nth-child(3n + 1) {
+    --mu-lane: #6484b9;
+}
+
+.mu-kanban-column:nth-child(3n + 2) {
+    --mu-lane: #d78c37;
+}
+
+.mu-kanban .mu-kanban-column > :is(h1, h2, h3, h4, h5, h6) {
+    --strong-color: currentcolor;
+    position: relative;
+
+    min-width: 0;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 3px 0 3px 21px !important;
+    overflow: visible !important;
+
+    color: inherit !important;
+    font-weight: 650 !important;
+    font-size: 0.95em !important;
+    line-height: 1.5 !important;
+    text-shadow: none !important;
+    overflow-wrap: anywhere;
+
+    background: radial-gradient(circle at 9px calc(0.75em + 3px), var(--mu-lane) 4px, transparent 4.5px) !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-after: avoid;
+}
+
+.mu-kanban .mu-kanban-column > :is(h1, h2, h3, h4, h5, h6)::before,
+.mu-kanban .mu-kanban-column > :is(h1, h2, h3, h4, h5, h6)::after {
+    content: none !important;
+}
+
+.mu-kanban-count {
+    align-self: start;
+    min-width: 1em;
+    padding: 3px 7px;
+
+    color: color-mix(in srgb, var(--mu-board-ink) 80%, var(--mu-lane));
+    font-weight: 650;
+    font-size: 0.78em;
+    line-height: 1.4;
+    text-align: center;
+
+    background: color-mix(in srgb, var(--mu-lane) 15%, transparent);
+    border-radius: 99px;
+
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Exchange the status dot and count for editing actions without shifting the title. */
+.mu-container
+    .mu-kanban
+    .mu-kanban-column
+    > :is(.mu-atx-heading, .mu-setext-heading):is(:hover, :focus-within, :has(.mu-folded)) {
+    background: none !important;
+}
+
+.mu-container
+    .mu-kanban-column
+    > :is(.mu-atx-heading, .mu-setext-heading):is(:hover, :focus-within)
+    + .mu-kanban-count {
+    visibility: hidden;
+}
+
+.mu-container .mu-kanban-column > :is(.mu-atx-heading, .mu-setext-heading) > .mu-copy-header-link {
+    top: 3px;
+    right: -31px;
+    left: auto;
+}
+
+.mu-container .mu-kanban-column > :is(.mu-atx-heading, .mu-setext-heading) > .mu-fold-toggle {
+    top: 3px;
+    left: 0;
+}
+
+.mu-kanban .mu-kanban-column > :is(ul, ol) {
+    grid-column: 1 / -1;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.mu-kanban .mu-kanban-column > :is(ul, ol) > li {
+    position: relative;
+
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 11px;
+
+    overflow-wrap: anywhere;
+
+    list-style: none;
+    background: color-mix(in srgb, var(--editor-bg-color, white) 86%, transparent);
+    border: 1px solid var(--mu-board-edge);
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 5%);
+    break-inside: avoid;
+}
+
+.mu-kanban .mu-kanban-column > :is(ul, ol) > li + li {
+    margin-block-start: 8px;
+}
+
+.mu-kanban-column > :is(ul, ol) > li > :is(p, ul, ol) {
+    font-size: inherit;
+    margin-block: 0.45em 0;
+}
+
+.mu-kanban-column > :is(ul, ol) > li > p:first-of-type {
+    margin-block: 0;
+}
+
+.mu-kanban .mu-kanban-column > :is(ul, ol) > li:has(> .mu-kanban-move) {
+    padding-inline-end: 30px;
+}
+
+.mu-kanban
+    .mu-kanban-column
+    > :is(ul, ol)
+    > li:has(> .mu-task-list-checkbox, > input[type='checkbox'], > p:first-child > input[type='checkbox']) {
+    padding-inline-start: 35px;
+}
+
+.mu-kanban .mu-kanban-column > :is(ul, ol) > li > .mu-task-list-checkbox {
+    top: calc(10px + 0.5 * var(--mu-line-height, 1.6) * var(--mu-font-size, 16px) - 7px);
+    inset-inline-start: 12px;
+}
+
+.mu-kanban-column > .mu-kanban-empty,
+.mu-kanban-column > .mu-kanban-add {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 5px;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 32px;
+    padding: 6px;
+
+    color: color-mix(in srgb, var(--mu-board-ink) 80%, transparent);
+    font: inherit;
+    font-size: 0.85em;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    background: transparent;
+    border: 0;
+    border-radius: 8px;
+
+    user-select: none;
+}
+
+.mu-kanban-column > .mu-kanban-empty {
+    min-height: 68px;
+
+    border: 1px dashed color-mix(in srgb, var(--mu-lane) 42%, transparent);
+    cursor: default;
+}
+
+.mu-kanban-column > .mu-kanban-add {
+    font-weight: 550;
+
+    cursor: pointer;
+}
+
+.mu-kanban-column .mu-kanban-card > button.mu-kanban-move {
+    position: absolute;
+    top: 9px;
+    right: 4px;
+
+    display: grid;
+    width: 23px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+
+    color: color-mix(in srgb, var(--mu-board-ink) 76%, transparent);
+
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: grab;
+
+    user-select: none;
+
+    touch-action: none;
+    place-items: center;
+}
+
+.mu-kanban-move svg {
+    width: 18px;
+    height: 18px;
+}
+
+.mu-kanban-move path {
+    stroke-width: 2.6;
+}
+
+.mu-kanban :is(.mu-kanban-move, .mu-kanban-add):is(:hover, :focus-visible) {
+    color: var(--mu-board-ink);
+
+    background: color-mix(in srgb, var(--mu-lane) 13%, transparent);
+}
+
+.mu-kanban :is(.mu-kanban-move, .mu-kanban-add):focus-visible {
+    outline: 2px solid var(--mu-rich-accent);
+    outline-offset: -1px;
+}
+
+.mu-kanban-dragging {
+    opacity: 0.55;
+}
+
+.mu-kanban-column.mu-kanban-drop {
+    background: var(--mu-rich-tint);
+    border-color: var(--mu-rich-accent);
+}
+
+.mu-kanban-card:is(.mu-kanban-before, .mu-kanban-after)::after {
+    position: absolute;
+    right: 2px;
+    left: 2px;
+
+    height: 3px;
+
+    background: var(--mu-rich-accent);
+    border-radius: 3px;
+
+    content: '';
+    pointer-events: none;
+}
+
+.mu-kanban-before::after {
+    top: -6px;
+}
+
+.mu-kanban-after::after {
+    bottom: -6px;
+}
+
+@container mu-board (width < 540px) {
+    .mu-kanban > .mu-kanban-column {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .mu-kanban :is(.mu-kanban-move, .mu-kanban-add) {
+        transition: background-color 130ms ease;
+    }
+}
+
+@media (forced-colors: active) {
+    .mu-kanban-column.mu-kanban-drop {
+        outline: 2px solid Highlight;
+    }
+
+    .mu-kanban-card:is(.mu-kanban-before, .mu-kanban-after)::after {
+        background: Highlight;
+        forced-color-adjust: none;
+    }
+}
+
+@media print {
+    .mu-kanban .mu-kanban-move,
+    .mu-kanban .mu-kanban-add {
+        display: none !important;
+    }
+
+    .mu-kanban .mu-kanban-column > :is(ul, ol) > li {
+        box-shadow: none;
+        padding-inline-end: 11px !important;
+    }
+}

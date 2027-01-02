@@ -1,0 +1,983 @@
+import type { Boundary, ClientRectObject, Middleware, MiddlewareData, ReferenceElement, VirtualElement } from '@floating-ui/dom';
+import type { VNode } from 'snabbdom';
+import type TableBodyCell from '../../block/gfm/table/cell';
+import type { Muya } from '../../index';
+import type { Token } from '../../inline/model/types';
+import type { TSelection, TSelectionCoords, TSelectionState } from '../../selection/types';
+import type { ColorFormatType, IColorStyle } from '../../utils/colorSpan';
+import type { IBaseOptions, IKeyboardShortcutOptions } from '../types';
+
+import type { FormatToolIcon, ICellAlignToolIcon, IColorSection, IColorSwatch } from './config';
+import { flip, hide, offset, shift } from '@floating-ui/dom';
+import Format from '../../block/base/format';
+import { copySelectionState, createTextSelectionState, equalSelections } from '../../selection/state';
+import { SelectionType } from '../../selection/types';
+import { isKeyboardEvent } from '../../utils';
+import { parseColorStyle } from '../../utils/colorSpan';
+import { findScrollContainer } from '../../utils/dom';
+import { h, patch } from '../../utils/snabbdom';
+import { normalizeTableAlign } from '../../utils/tableCellAligns';
+import BaseFloat from '../baseFloat';
+import { getShortcutHint } from '../shortcuts';
+import icons, { CELL_ALIGN_ICONS, COLOR_SECTIONS } from './config';
+import './index.css';
+
+const EMPTY_RECT: ClientRectObject = {
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+};
+
+const VALID_REFERENCE_MIDDLEWARE_NAME = 'requireValidReference';
+const SCROLLPORT_Y_MIDDLEWARE_NAME = 'constrainScrollportY';
+const SUBPIXEL_EPSILON = 0.01;
+
+interface IValidReferenceData {
+    invalid: boolean;
+}
+
+interface IAnchorSession {
+    reference: VirtualElement;
+    attachReposition: (reposition: () => void) => void;
+    dispose: () => void;
+}
+
+function isUsableRect(
+    rect: TSelectionCoords | ClientRectObject | null | undefined,
+): rect is ClientRectObject {
+    return rect != null && (rect.width > 0 || rect.height > 0);
+}
+
+function requireValidReference(): Middleware {
+    return {
+        name: VALID_REFERENCE_MIDDLEWARE_NAME,
+        fn({ rects }) {
+            const invalid = rects.reference.width <= 0 && rects.reference.height <= 0;
+            return {
+                data: { invalid } satisfies IValidReferenceData,
+            };
+        },
+    };
+}
+
+function constrainScrollportY(boundary: Boundary): Middleware {
+    return {
+        name: SCROLLPORT_Y_MIDDLEWARE_NAME,
+        async fn(state) {
+            const overflow = await state.platform.detectOverflow(state, {
+                boundary,
+                padding: 0,
+            });
+            if (overflow.top + overflow.bottom > SUBPIXEL_EPSILON) {
+                return {
+                    data: { invalid: true } satisfies IValidReferenceData,
+                };
+            }
+            let nextY = state.y;
+            if (overflow.top > SUBPIXEL_EPSILON)
+                nextY += overflow.top;
+            else if (overflow.bottom > SUBPIXEL_EPSILON)
+                nextY -= overflow.bottom;
+            return {
+                y: nextY,
+                data: { invalid: false } satisfies IValidReferenceData,
+            };
+        },
+    };
+}
+
+/** Default float options for inline format toolbar */
+const defaultOptions = {
+    placement: 'top' as const,
+    offsetOptions: {
+        mainAxis: 5,
+        crossAxis: 0,
+        alignmentAxis: 0,
+    },
+    showArrow: false,
+};
+
+/** Format keyboard shortcuts without shift modifier */
+const FORMAT_SHORTCUTS = {
+    b: 'strong',
+    i: 'em',
+    u: 'u',
+    d: 'del',
+    e: 'inline_code',
+    l: 'link',
+} as const;
+
+/** Format keyboard shortcuts with shift modifier */
+const FORMAT_SHORTCUTS_SHIFT = {
+    h: 'mark',
+    e: 'inline_math',
+    i: 'image',
+    r: 'clear',
+} as const;
+
+/** Keys that should not trigger toolbar hiding */
+const NON_EDITING_KEYS = new Set([
+    'Shift',
+    'Control',
+    'Meta',
+    'Alt',
+    'Tab',
+]);
+
+/**
+ * Inline format toolbar for text formatting
+ * Provides quick access to text formatting options like bold, italic, etc.
+ * Appears when text is selected
+ */
+export class InlineFormatToolbar extends BaseFloat {
+    static pluginName = 'formatPicker';
+    // Passive float: must not capture nav keys, or Enter over a selection is
+    // swallowed while it's shown (#3196).
+    public override capturesContentKeydown = false;
+
+    /** Previous virtual node for patching */
+    private _oldVNode: VNode | null = null;
+
+    /** The block containing the selected text */
+    private _block: Format | null = null;
+
+    /** Currently applied formats in the selection */
+    private _formats: Token[] = [];
+
+    /** Toolbar configuration options */
+    declare public options: IBaseOptions & IKeyboardShortcutOptions & { showOnSelection?: () => boolean };
+
+    /** Format tool icons configuration */
+    private _icons: FormatToolIcon[] = icons;
+
+    /** Container element for the format toolbar */
+    private _formatContainer: HTMLDivElement = document.createElement('div');
+
+    private _dragging = false;
+
+    private _searchSelection: TSelectionState | null = null;
+
+    private _colorPanelCloseTimer: number | null = null;
+
+    private _anchorSession: IAnchorSession | null = null;
+
+    /**
+     * Create inline format toolbar instance
+     * @param muya - Muya editor instance
+     * @param options - Toolbar options
+     */
+    constructor(muya: Muya, options: Partial<InlineFormatToolbar['options']> = {}) {
+        const name = 'mu-format-picker';
+        const opts = Object.assign({}, defaultOptions, options);
+        super(muya, name, opts);
+        this.container!.appendChild(this._formatContainer);
+        this.floatBox!.classList.add('mu-format-picker-container');
+        this.listen();
+    }
+
+    /**
+     * Listen to format picker events and keyboard shortcuts
+     */
+    override listen() {
+        const { eventCenter, domNode, editor } = this.muya;
+        super.listen();
+
+        eventCenter.subscribe('selection-change', ({ selection }) => this._syncSelection(selection));
+        eventCenter.attachDOMEvent(document, 'focusin', () => {
+            if (this._hasExternalFocus())
+                this.hide();
+        });
+        eventCenter.attachDOMEvent(domNode, 'mousedown', () => {
+            this._searchSelection = null;
+            this._dragging = true;
+            this.hide();
+        });
+        eventCenter.attachDOMEvent(document, 'mouseup', () => {
+            if (!this._dragging)
+                return;
+            this._dragging = false;
+            requestAnimationFrame(() => {
+                if (this.container?.isConnected)
+                    this._syncSelection(this.muya.getSelection());
+            });
+        });
+        eventCenter.attachDOMEvent(domNode, 'compositionstart', () => {
+            this.hide();
+        });
+
+        eventCenter.attachDOMEvent(domNode, 'keydown', (event) => {
+            this._handleKeydown(event, editor);
+        });
+        eventCenter.subscribe('shortcut-hints-change', () => {
+            if (this.status)
+                this._render();
+        });
+
+        // Leaving the toolbar starts a short close delay: the pointer crosses a
+        // gap to reach the panel, so an immediate close would dismiss it.
+        eventCenter.attachDOMEvent(this.container!, 'mouseleave', () => {
+            this._clearColorPanelTimer();
+            this._colorPanelCloseTimer = window.setTimeout(
+                () => this._closeColorPanelNow(),
+                140,
+            );
+        });
+        eventCenter.attachDOMEvent(this.container!, 'mouseenter', () => {
+            this._clearColorPanelTimer();
+        });
+    }
+
+    private _hasExternalFocus(): boolean {
+        const focused = document.activeElement;
+        return focused !== null && focused !== document.body
+            && !this.muya.domNode.contains(focused) && !this.container?.contains(focused);
+    }
+
+    private _scrollBoundary(): HTMLElement | null {
+        const scrollContainer = findScrollContainer(this.muya.domNode, document.documentElement);
+        return scrollContainer === document.documentElement ? null : scrollContainer;
+    }
+
+    private _scrollportVerticalBounds(scrollContainer: HTMLElement | null): { top: number; bottom: number } {
+        const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+        if (!scrollContainer)
+            return { top: 0, bottom: viewportHeight };
+
+        const bounds = scrollContainer.getBoundingClientRect();
+        const top = Math.max(0, bounds.top + scrollContainer.clientTop);
+        const bottom = Math.min(viewportHeight, bounds.top + scrollContainer.clientTop + scrollContainer.clientHeight);
+        return { top, bottom };
+    }
+
+    protected override getPositionMiddleware(): Middleware[] {
+        const scrollContainer = this._scrollBoundary();
+        const boundary: Boundary = scrollContainer ?? 'clippingAncestors';
+        const middlewares: Middleware[] = [
+            requireValidReference(),
+            offset(this.options.offsetOptions),
+            flip({ boundary, padding: 8 }),
+            shift({ boundary, padding: 8, crossAxis: true }),
+        ];
+        // A split pane can be narrower than the toolbar; a horizontal viewport
+        // shift keeps every button inside the window without undoing vertical clamping.
+        if (scrollContainer)
+            middlewares.push(shift({ padding: 8 }));
+        middlewares.push(constrainScrollportY(boundary));
+        middlewares.push(hide({ boundary }));
+        return middlewares;
+    }
+
+    protected override isPositionValid(middlewareData: MiddlewareData): boolean {
+        const reference = middlewareData[VALID_REFERENCE_MIDDLEWARE_NAME] as IValidReferenceData | undefined;
+        const vertical = middlewareData[SCROLLPORT_Y_MIDDLEWARE_NAME] as IValidReferenceData | undefined;
+        if (reference?.invalid || vertical?.invalid)
+            return false;
+        return super.isPositionValid(middlewareData);
+    }
+
+    protected override startAutoUpdate(
+        reference: ReferenceElement,
+        floatBox: HTMLElement,
+        update: () => void,
+    ): () => void {
+        const session = this._anchorSession;
+        session?.attachReposition(update);
+        const stopAutoUpdate = super.startAutoUpdate(reference, floatBox, update);
+        const blockDom = this._block?.domNode;
+        if (!blockDom || typeof MutationObserver === 'undefined') {
+            return () => {
+                session?.dispose();
+                if (this._anchorSession === session)
+                    this._anchorSession = null;
+                stopAutoUpdate();
+            };
+        }
+
+        // Inline marker reveal/collapse or style changes can shift or hide text inside the block without resizing it.
+        let active = true;
+        let pending = false;
+        const observer = new MutationObserver(() => {
+            if (!active || pending)
+                return;
+            pending = true;
+            queueMicrotask(() => {
+                pending = false;
+                if (active)
+                    update();
+            });
+        });
+        observer.observe(blockDom, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['class', 'style'],
+        });
+
+        return () => {
+            active = false;
+            observer.disconnect();
+            session?.dispose();
+            if (this._anchorSession === session)
+                this._anchorSession = null;
+            stopAutoUpdate();
+        };
+    }
+
+    private _activeSelectionRange(liveBlockDom: HTMLElement): Range | null {
+        const native = document.getSelection();
+        if (
+            !native
+            || native.rangeCount === 0
+            || native.isCollapsed
+            || !native.anchorNode
+            || !native.focusNode
+            || !this.muya.domNode.contains(native.anchorNode)
+            || !this.muya.domNode.contains(native.focusNode)
+        ) {
+            return null;
+        }
+
+        const range = native.getRangeAt(0);
+        const scopeDom = this._block?.parent?.domNode ?? liveBlockDom;
+        if (
+            range.collapsed
+            || !scopeDom.contains(range.startContainer)
+            || !scopeDom.contains(range.endContainer)
+        ) {
+            return null;
+        }
+
+        return range;
+    }
+
+    private _createAnchorSession(
+        anchorBlock: Format,
+        selectionCoords: TSelectionCoords,
+    ): IAnchorSession {
+        let lastValidRect: ClientRectObject | null = isUsableRect(selectionCoords)
+            ? selectionCoords
+            : null;
+        // Allow at most one animation frame of snapshot reuse while a visible
+        // block swaps inline nodes; expire if the next frame is still empty.
+        let fallbackState: 'idle' | 'pending' | 'expired' = 'idle';
+        let fallbackFrame: number | null = null;
+        let reposition: (() => void) | null = null;
+        const blockDom = anchorBlock.domNode ?? this.muya.domNode;
+
+        const cancelFallback = () => {
+            if (fallbackFrame !== null) {
+                cancelAnimationFrame(fallbackFrame);
+                fallbackFrame = null;
+            }
+        };
+
+        const dropAnchor = (): ClientRectObject => {
+            cancelFallback();
+            lastValidRect = null;
+            return EMPTY_RECT;
+        };
+
+        const readRect = (): ClientRectObject => {
+            const liveBlockDom = this._block?.domNode;
+            if (!liveBlockDom?.isConnected)
+                return dropAnchor();
+
+            const range = this._activeSelectionRange(liveBlockDom);
+            if (!range)
+                return dropAnchor();
+
+            const liveRect = range.getBoundingClientRect();
+            if (isUsableRect(liveRect)) {
+                cancelFallback();
+                fallbackState = 'idle';
+                lastValidRect = liveRect;
+                return liveRect;
+            }
+
+            // A hidden or display:none block has no layout boxes; drop the snapshot immediately.
+            if (liveBlockDom.getClientRects().length === 0)
+                return dropAnchor();
+
+            if (!lastValidRect || fallbackState === 'expired')
+                return dropAnchor();
+
+            if (fallbackState === 'idle') {
+                fallbackState = 'pending';
+                fallbackFrame = requestAnimationFrame(() => {
+                    fallbackFrame = null;
+                    fallbackState = 'expired';
+                    reposition?.();
+                });
+            }
+
+            return lastValidRect;
+        };
+
+        return {
+            reference: {
+                getBoundingClientRect: readRect,
+                contextElement: blockDom,
+            },
+            attachReposition(nextReposition: () => void) {
+                reposition = nextReposition;
+            },
+            dispose() {
+                reposition = null;
+                cancelFallback();
+            },
+        };
+    }
+
+    private _syncSelection(selection: TSelection | null) {
+        if (selection?.kind !== SelectionType.TEXT) {
+            this._searchSelection = null;
+            this.hide();
+            return;
+        }
+        if (this.muya.editor.searchModule.isUpdatingSelection)
+            this._searchSelection = copySelectionState(selection);
+        else if (!equalSelections(this._searchSelection, selection))
+            this._searchSelection = null;
+        const { anchorBlock, formats, isCollapsed, isSelectionInSameBlock, selectionCoords } = selection.context;
+        // A result selected by Find is navigation rather than a formatting gesture.
+        if (this.options.showOnSelection?.() === false
+            || this._dragging || this.muya.editor.isComposing || this.muya.isReadOnly || this._hasExternalFocus()
+            || this._searchSelection !== null
+            || isCollapsed || !isSelectionInSameBlock
+            || !(anchorBlock instanceof Format) || !selectionCoords) {
+            this.hide();
+            return;
+        }
+        this._block = anchorBlock;
+        this._formats = [...formats];
+        this._render();
+        const session = this._createAnchorSession(anchorBlock, selectionCoords);
+        this._anchorSession = session;
+        this.show(session.reference);
+    }
+
+    override hide() {
+        this._closeColorPanelNow();
+        this._anchorSession?.dispose();
+        this._anchorSession = null;
+        super.hide();
+    }
+
+    /**
+     * Handle keyboard events for format shortcuts and toolbar hiding
+     * @param event - Keyboard event
+     * @param editor - Editor instance
+     */
+    private _handleKeydown(event: Event, editor: typeof this.muya.editor) {
+        if (!isKeyboardEvent(event))
+            return;
+
+        const { key, shiftKey, metaKey, ctrlKey } = event;
+        const selection = editor.selection.getTextSelection();
+        if (!selection)
+            return;
+
+        const { anchor, isSelectionInSameBlock } = selection;
+        const anchorBlock = anchor.block;
+
+        if (!isSelectionInSameBlock)
+            return;
+
+        // Hide toolbar on editing operations
+        if (!(anchorBlock instanceof Format) || (!metaKey && !ctrlKey)) {
+            this._hideOnEditingKey(key, metaKey, ctrlKey);
+            return;
+        }
+
+        // Handle format shortcuts
+        if (this.options.keyboardShortcuts !== false)
+            this._handleFormatShortcut(event, key, shiftKey, anchorBlock);
+    }
+
+    /**
+     * Hide toolbar when an editing key is pressed
+     * @param key - Key name
+     * @param metaKey - Meta key state
+     * @param ctrlKey - Control key state
+     */
+    private _hideOnEditingKey(key: string, metaKey: boolean, ctrlKey: boolean) {
+        // Don't hide if it's a modifier/navigation key or if format shortcut is pressed
+        if (NON_EDITING_KEYS.has(key) || metaKey || ctrlKey)
+            return;
+
+        if (this.status) {
+            this.hide();
+        }
+    }
+
+    /**
+     * Handle format keyboard shortcuts
+     * @param event - Keyboard event
+     * @param key - Key name
+     * @param shiftKey - Shift key state
+     * @param anchorBlock - Anchor block
+     */
+    private _handleFormatShortcut(
+        event: KeyboardEvent,
+        key: string,
+        shiftKey: boolean,
+        anchorBlock: Format,
+    ) {
+        const shortcuts = shiftKey ? FORMAT_SHORTCUTS_SHIFT : FORMAT_SHORTCUTS;
+        const formatType = shortcuts[key as keyof typeof shortcuts];
+
+        if (formatType) {
+            event.preventDefault();
+            anchorBlock.format(formatType);
+        }
+    }
+
+    /**
+     * Render the format toolbar UI
+     */
+    private _render() {
+        const { _icons: icons, _oldVNode: oldVNode, _formatContainer: formatContainer, _formats: formats } = this;
+        const { i18n } = this.muya;
+
+        const children = icons.map(icon =>
+            icon.type === 'color'
+                ? this._createColorItem(icon, i18n)
+                : this._createIconItem(icon, formats, i18n),
+        );
+        const tableCell = this._activeTableCell();
+        if (tableCell) {
+            const currentAlign = normalizeTableAlign(tableCell.align);
+            children.push(
+                ...CELL_ALIGN_ICONS.map((alignIcon, index) =>
+                    this._createCellAlignItem(alignIcon, currentAlign === alignIcon.type, index === 0, i18n),
+                ),
+            );
+        }
+        const vnode = h('ul', children);
+
+        patch(oldVNode || formatContainer, vnode);
+        this._oldVNode = vnode;
+    }
+
+    private _activeTableCell(): TableBodyCell | null {
+        if (!this._block?.outMostBlock || this._block.blockName !== 'table.cell.content')
+            return null;
+        return this._block.closestBlock('table.cell') as TableBodyCell | null;
+    }
+
+    private _createCellAlignItem(
+        item: ICellAlignToolIcon,
+        isActive: boolean,
+        isFirst: boolean,
+        i18n: typeof this.muya.i18n,
+    ) {
+        const iconElement = h(
+            'i.icon',
+            h(
+                'i.icon-inner',
+                {
+                    style: {
+                        'background': `url(${item.icon}) no-repeat`,
+                        'background-size': '100%',
+                    },
+                },
+                '',
+            ),
+        );
+        const iconWrapper = h('div.icon-wrapper', iconElement);
+        const selector = `li.item.cell-align.${item.type}${isFirst ? '.divider-before' : ''}${isActive ? '.active' : ''}`;
+
+        return h(
+            selector,
+            {
+                attrs: {
+                    title: i18n.t(item.tooltip),
+                },
+                on: {
+                    mousedown: (event: Event) => this._keepSelection(event),
+                    click: (event: Event) => this._selectCellAlign(event, item),
+                },
+            },
+            [iconWrapper],
+        );
+    }
+
+    private _selectCellAlign(event: Event, item: ICellAlignToolIcon) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const cell = this._activeTableCell();
+        if (!cell) {
+            this.hide();
+            return;
+        }
+        cell.table.alignCells(
+            {
+                startRow: cell.rowOffset,
+                endRow: cell.rowOffset,
+                startColumn: cell.columnOffset,
+                endColumn: cell.columnOffset,
+            },
+            item.type,
+        );
+        this._restoreSelection();
+        this._render();
+    }
+
+    /**
+     * Create a format icon item
+     * @param icon - Icon configuration
+     * @param formats - Currently applied formats
+     * @param i18n - Internationalization instance
+     */
+    private _createIconItem(icon: FormatToolIcon, formats: Token[], i18n: typeof this.muya.i18n) {
+        const iconElement = h(
+            'i.icon',
+            h(
+                'i.icon-inner',
+                {
+                    style: {
+                        'background': `url(${icon.icon}) no-repeat`,
+                        'background-size': '100%',
+                    },
+                },
+                '',
+            ),
+        );
+
+        const iconWrapper = h('div.icon-wrapper', iconElement);
+
+        const isActive = formats.some(
+            f => f.type === icon.type || (f.type === 'html_tag' && f.tag === icon.type),
+        );
+
+        const itemSelector = `li.item.${icon.type}${icon.type === 'clear' ? '.divider-before' : ''}${isActive ? '.active' : ''}`;
+
+        return h(
+            itemSelector,
+            {
+                attrs: {
+                    title: [i18n.t(icon.tooltip), getShortcutHint(this.options, icon.type, icon.shortcut)].filter(Boolean).join('\n'),
+                },
+                on: {
+                    click: event => this._selectItem(event, icon),
+                },
+            },
+            [iconWrapper],
+        );
+    }
+
+    /**
+     * Handle format item selection
+     * @param event - Click event
+     * @param item - Selected format tool icon
+     */
+    private _selectItem(event: Event, item: FormatToolIcon) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const { selection } = this.muya.editor;
+        const { anchor, focus, anchorBlock, anchorPath, focusBlock, focusPath } = selection;
+
+        if (!anchor || !focus || !anchorBlock || !focusBlock)
+            return;
+
+        // Restore selection before formatting
+        selection.setSelection(
+            createTextSelectionState(
+                {
+                    offset: anchor.offset,
+                    block: anchorBlock,
+                    path: anchorPath,
+                },
+                {
+                    offset: focus.offset,
+                    block: focusBlock,
+                    path: focusPath,
+                },
+            ),
+        );
+
+        this._block!.format(item.type);
+
+        // Hide toolbar for link and image, re-render for other formats
+        if (/link|image/.test(item.type)) {
+            this.hide();
+        }
+        else {
+            this._formats = this._block!.getFormatsInRange().formats;
+            this._render();
+        }
+    }
+
+    private _colorState(): IColorStyle {
+        const state: IColorStyle = { color: null, backgroundColor: null };
+
+        for (const token of this._formats) {
+            if (token.type !== 'html_tag')
+                continue;
+
+            const style = parseColorStyle(token.attrs?.style);
+            if (!style)
+                continue;
+            if (style.color)
+                state.color = style.color;
+            if (style.backgroundColor)
+                state.backgroundColor = style.backgroundColor;
+        }
+
+        return state;
+    }
+
+    /**
+     * `A` tile previews the selection colours, its caret opens the picker on
+     * hover, and clicking the tile clears both colours (Reset).
+     */
+    private _createColorItem(icon: FormatToolIcon, i18n: typeof this.muya.i18n) {
+        const { color, backgroundColor } = this._colorState();
+
+        // Unset properties must be omitted, not `undefined`: snabbdom only
+        // clears an inline style when the key is absent from the new object.
+        const iconStyle: Record<string, string> = {};
+        if (color)
+            iconStyle.color = color;
+        if (backgroundColor)
+            iconStyle['background-color'] = backgroundColor;
+
+        const iconElement = h(
+            'i.icon',
+            {
+                attrs: { title: i18n.t('Reset') },
+                style: iconStyle,
+                on: {
+                    mousedown: (event: Event) => this._keepSelection(event),
+                    click: (event: Event) => this._resetColors(event),
+                },
+            },
+            h(
+                'i.icon-inner',
+                {
+                    style: {
+                        'background': `url(${icon.icon}) no-repeat`,
+                        'background-size': '100%',
+                    },
+                },
+                '',
+            ),
+        );
+        const caret = h('i.caret', {
+            on: {
+                mouseenter: (event: Event) =>
+                    this._openColorPanel(event.currentTarget as HTMLElement),
+            },
+        });
+        const button = h('div.icon-wrapper', [iconElement, caret]);
+
+        const panel = h('div.mu-color-panel', [
+            ...COLOR_SECTIONS.map(section =>
+                this._createColorSection(section, i18n),
+            ),
+            h(
+                'button.mu-color-reset',
+                {
+                    attrs: { type: 'button' },
+                    on: { click: (event: Event) => this._resetColors(event) },
+                },
+                i18n.t('Reset'),
+            ),
+        ]);
+
+        return h(
+            'li.item.color',
+            { attrs: { title: i18n.t(icon.tooltip) } },
+            [button, panel],
+        );
+    }
+
+    private _openColorPanel(caret: HTMLElement) {
+        const li = caret.closest<HTMLElement>('li.item.color');
+        if (!li)
+            return;
+
+        this._clearColorPanelTimer();
+        li.classList.add('mu-color-open');
+        requestAnimationFrame(() => this._positionColorPanel(li));
+    }
+
+    private _clearColorPanelTimer() {
+        if (this._colorPanelCloseTimer !== null) {
+            window.clearTimeout(this._colorPanelCloseTimer);
+            this._colorPanelCloseTimer = null;
+        }
+    }
+
+    private _closeColorPanelNow() {
+        this._clearColorPanelTimer();
+        // Query from the float container: `_formatContainer` is replaced by the
+        // first snabbdom patch, so it detaches from the tree after render.
+        this.container
+            ?.querySelector<HTMLElement>('li.item.color.mu-color-open')
+            ?.classList
+            .remove('mu-color-open');
+    }
+
+    /** Prefer above the toolbar; drop below when the scrollport clips the top. */
+    private _positionColorPanel(li: HTMLElement) {
+        if (!li.classList.contains('mu-color-open') || !this.container)
+            return;
+
+        requestAnimationFrame(() => {
+            const panel = li.querySelector<HTMLElement>('.mu-color-panel');
+            if (!panel || !this.container)
+                return;
+
+            const { top: topBound, bottom: bottomBound } = this._scrollportVerticalBounds(this._scrollBoundary());
+
+            const toolbarRect = this.container.getBoundingClientRect();
+            const needed = panel.offsetHeight + 6;
+            const spaceAbove = toolbarRect.top - topBound;
+            const spaceBelow = bottomBound - toolbarRect.bottom;
+            li.classList.toggle(
+                'mu-color-panel-below',
+                spaceAbove < needed && spaceBelow >= Math.min(needed, spaceAbove),
+            );
+        });
+    }
+
+    private _keepSelection(event: Event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    private _createColorSection(
+        section: IColorSection,
+        i18n: typeof this.muya.i18n,
+    ) {
+        const { color, backgroundColor } = this._colorState();
+        const activeValue
+            = section.type === 'color' ? color : backgroundColor;
+        const swatches = section.swatches.map(swatch =>
+            this._createSwatch(section.type, swatch, activeValue, i18n),
+        );
+
+        return h('div.mu-color-section', [
+            h('div.mu-color-title', i18n.t(section.title)),
+            h('div.mu-color-swatches', swatches),
+        ]);
+    }
+
+    private _createSwatch(
+        type: ColorFormatType,
+        swatch: IColorSwatch,
+        activeValue: string | null,
+        i18n: typeof this.muya.i18n,
+    ) {
+        const isActive = (swatch.value ?? null) === (activeValue ?? null);
+        const isDefault = swatch.value === null;
+        const selector = `div.mu-color-swatch.${type === 'color' ? 'text' : 'bg'}${
+            isActive ? '.active' : ''
+        }${isDefault ? '.default' : ''}`;
+
+        const style: Record<string, string> = {};
+        if (type === 'color') {
+            if (swatch.value)
+                style.color = swatch.value;
+        }
+        else if (swatch.value) {
+            style['background-color'] = swatch.value;
+        }
+
+        return h(
+            selector,
+            {
+                attrs: {
+                    'title': i18n.t(swatch.label),
+                    'data-color': swatch.value ?? '',
+                },
+                style,
+                on: {
+                    mousedown: (event: Event) => this._keepSelection(event),
+                    click: (event: Event) =>
+                        this._selectSwatch(event, type, swatch.value),
+                },
+            },
+            type === 'color' ? 'A' : '',
+        );
+    }
+
+    private _restoreSelection(): boolean {
+        const { selection } = this.muya.editor;
+        const { anchor, focus, anchorBlock, anchorPath, focusBlock, focusPath }
+            = selection;
+
+        if (!anchor || !focus || !anchorBlock || !focusBlock || !this._block)
+            return false;
+
+        selection.setSelection(
+            createTextSelectionState(
+                {
+                    offset: anchor.offset,
+                    block: anchorBlock,
+                    path: anchorPath,
+                },
+                {
+                    offset: focus.offset,
+                    block: focusBlock,
+                    path: focusPath,
+                },
+            ),
+        );
+
+        return true;
+    }
+
+    private _selectSwatch(
+        event: Event,
+        type: ColorFormatType,
+        value: string | null,
+    ) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!this._restoreSelection())
+            return;
+
+        this._block!.formatColor(type, value);
+        this._refreshColorPanel(event);
+    }
+
+    /** Re-render, keeping the picker open when the pointer is still on it. */
+    private _refreshColorPanel(event: Event) {
+        const li = (event.target as HTMLElement | null)?.closest?.('li.item.color');
+        const keepOpen = !!li?.classList.contains('mu-color-open');
+
+        this._formats = this._block!.getFormatsInRange().formats;
+        this._render();
+
+        if (!keepOpen)
+            return;
+
+        const next = this.container?.querySelector<HTMLElement>('li.item.color');
+        if (next) {
+            next.classList.add('mu-color-open');
+            this._positionColorPanel(next);
+        }
+    }
+
+    private _resetColors(event: Event) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!this._restoreSelection())
+            return;
+
+        this._block!.formatColor('color', null);
+        this._block!.formatColor('bg_color', null);
+        this._refreshColorPanel(event);
+    }
+}

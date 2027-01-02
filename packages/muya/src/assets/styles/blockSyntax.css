@@ -1,0 +1,1488 @@
+.mu-editor {
+    font-size: var(--mu-font-size, 16px);
+    font-family:
+        var(--mu-font-family, 'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif), 'Noto Music',
+        'Noto Sans Math', sans-serif;
+    line-height: var(--mu-line-height, 1.6);
+
+    outline: none;
+}
+
+/* Hide the native spelling squiggle while keeping `spellcheck="true"`, so the
+   native checker and its right-click suggestions stay active. Toggled by the
+   `spellcheckHideMarks` option. */
+.mu-hide-spelling-marks ::spelling-error {
+    text-decoration: none !important;
+}
+
+.mu-container {
+    box-sizing: border-box;
+    max-width: var(--editor-area-width, 800px);
+    min-height: 100%;
+    margin: 0 auto;
+
+    /* Leave room for both heading controls and the floating block handle. */
+    padding: 0 50px 100px 74px;
+
+    color: var(--editor-color);
+
+    /* The mount around this column may be a wider scroll area that claims the
+       arrow for its margins (marktext does). The column itself is the editable
+       text, so it has to state the I-beam rather than inherit from there. */
+    cursor: text;
+
+    /* `--editor-area-width` may be a percentage (marktext's Max width
+       preference), so the text column's width is only known at layout time.
+       Naming it a query container lets content that must not outgrow the
+       column — the inline-math popup — measure it in `cqw`. */
+    container-type: inline-size;
+}
+
+.mu-defer-block-layout > :not(.mu-active, .mu-layout-buffered, .mu-wrap-flow, :hover, :focus-within) {
+    contain-intrinsic-block-size: auto var(--mu-retained-block-size, 2lh);
+    content-visibility: auto;
+    overflow-clip-margin: 100px;
+}
+
+.mu-container p,
+.mu-container blockquote,
+.mu-container ul,
+.mu-container ol,
+.mu-container dl,
+.mu-container table,
+.mu-container figure:not(.mu-table) {
+    margin: 0.5em 0;
+    padding: 0;
+}
+
+.mu-container h1,
+.mu-container h2,
+.mu-container h3,
+.mu-container h4,
+.mu-container h5,
+.mu-container h6 {
+    position: relative;
+
+    margin: 1rem 0;
+    padding: 0;
+
+    color: var(--editor-color-80);
+    font-weight: bold;
+    line-height: 1.4;
+}
+
+.mu-container h1 {
+    color: var(--h1-color, var(--editor-color-80));
+    font-size: 1.875em;
+}
+
+.mu-container h2 {
+    color: var(--h2-color, var(--editor-color-80));
+    font-size: 1.5em;
+}
+
+.mu-container h3 {
+    color: var(--h3-color, var(--editor-color-80));
+    font-size: 1.375em;
+}
+
+.mu-container h4 {
+    color: var(--h4-color, var(--editor-color-80));
+    font-size: 1.25em;
+}
+
+.mu-container h5 {
+    color: var(--h5-color, var(--editor-color-80));
+    font-size: 1.125em;
+}
+
+.mu-container h6 {
+    color: var(--h6-color, var(--editor-color-80));
+    font-size: 1em;
+}
+
+.mu-container h1 > .mu-copy-header-link,
+.mu-container h2 > .mu-copy-header-link,
+.mu-container h3 > .mu-copy-header-link,
+.mu-container h4 > .mu-copy-header-link,
+.mu-container h5 > .mu-copy-header-link,
+.mu-container h6 > .mu-copy-header-link {
+    position: absolute;
+    top: 0;
+    left: -67px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+
+    transform: translateY(calc(0.7em - 12px));
+    cursor: pointer;
+    opacity: 0;
+
+    transition: opacity 0.2s ease;
+
+    user-select: none;
+}
+
+.mu-container h1:hover > .mu-copy-header-link,
+.mu-container h2:hover > .mu-copy-header-link,
+.mu-container h3:hover > .mu-copy-header-link,
+.mu-container h4:hover > .mu-copy-header-link,
+.mu-container h5:hover > .mu-copy-header-link,
+.mu-container h6:hover > .mu-copy-header-link {
+    opacity: 0.6;
+}
+
+.mu-container h1 > .mu-copy-header-link:hover,
+.mu-container h2 > .mu-copy-header-link:hover,
+.mu-container h3 > .mu-copy-header-link:hover,
+.mu-container h4 > .mu-copy-header-link:hover,
+.mu-container h5 > .mu-copy-header-link:hover,
+.mu-container h6 > .mu-copy-header-link:hover {
+    opacity: 1;
+}
+
+.mu-container .mu-copy-header-link > .mu-icon-inner {
+    width: 14px;
+    height: 14px;
+}
+
+/* Reserve separate hit areas for the block handle, folding, and copy-link. */
+.mu-container :is(h1, h2, h3, h4, h5, h6) > .mu-fold-toggle {
+    position: absolute;
+    top: 0;
+    left: -20px;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+
+    transform: translateY(calc(0.7em - 9px));
+    cursor: pointer;
+    opacity: 0;
+
+    transition: opacity 0.2s ease;
+
+    user-select: none;
+}
+
+.mu-container :is(h1, h2, h3, h4, h5, h6):hover > .mu-fold-toggle,
+.mu-container :is(h1, h2, h3, h4, h5, h6) > .mu-fold-toggle:is(:focus, .mu-folded) {
+    opacity: 0.6;
+}
+
+.mu-container :is(h1, h2, h3, h4, h5, h6) > .mu-fold-toggle:hover {
+    opacity: 1;
+}
+
+.mu-container .mu-fold-toggle > .mu-fold-toggle-chevron {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+
+    border-right: 1.5px solid currentcolor;
+    border-bottom: 1.5px solid currentcolor;
+
+    transform: translateY(-2px) rotate(45deg);
+
+    transition: transform 0.15s ease;
+}
+
+.mu-container .mu-fold-toggle.mu-folded > .mu-fold-toggle-chevron {
+    transform: translateX(-2px) rotate(-45deg);
+}
+
+.mu-container .mu-folded-content {
+    display: none;
+}
+
+/* block quote */
+.mu-container blockquote {
+    position: relative;
+
+    margin-right: 0;
+    margin-left: 0;
+    padding: 0 30px;
+
+    color: var(--blockquote-text-color, var(--editor-color-50));
+
+    font-size: 1em;
+}
+
+.mu-container blockquote::before {
+    position: absolute;
+    top: 0;
+    left: 15px;
+
+    display: block;
+    width: 2px;
+    height: 100%;
+
+    background: var(--blockquote-border-color, var(--editor-color-30));
+
+    content: '';
+}
+
+.mu-container blockquote blockquote {
+    padding-right: 0;
+}
+
+/* thematic break */
+.mu-thematic-break {
+    position: relative;
+}
+
+.mu-thematic-break:not(.mu-active)::before {
+    position: absolute;
+    top: 50%;
+    left: 0;
+
+    display: block;
+    width: 100%;
+    height: 2px;
+
+    background: none;
+    border-top: 2px dashed var(--hr-color, var(--editor-color-10));
+    transform: translateY(-50%);
+
+    content: '';
+}
+
+.mu-thematic-break.mu-active::before {
+    content: none;
+}
+
+.mu-thematic-break:not(.mu-active) > .mu-thematic-break-content {
+    opacity: 0;
+}
+
+/* code block */
+.mu-code-block,
+.mu-frontmatter,
+.mu-html-container,
+.mu-math-container,
+.mu-diagram-container {
+    position: relative;
+
+    margin-top: 1.5em;
+    padding: 1em;
+
+    color: var(--code-block-color, var(--editor-color));
+    font-size: 90%;
+    font-family: 'DejaVu Sans Mono', 'Source Code Pro', 'Droid Sans Mono', Consolas, monospace;
+    line-height: 1.6;
+
+    background: var(--code-block-bg-color);
+    border: 1px solid var(--editor-color-10);
+    border-radius: 3px;
+}
+
+.mu-code-block {
+    --mu-code-caption-inset: 1em;
+    --mu-code-line-highlight: rgb(33 181 111 / 9%);
+}
+
+.mu-code-panel {
+    font-size: var(--mu-code-font-size, 90%);
+    font-family: var(--mu-code-font-family, var(--mu-default-code-font-family));
+}
+
+@supports (color: color-mix(in srgb, white, black)) {
+    .mu-code-block {
+        --mu-code-line-highlight: color-mix(in srgb, var(--theme-color) 10%, transparent);
+    }
+}
+
+.mu-code-block.mu-code-block-annotated {
+    border: 0;
+    border-radius: 8px;
+}
+
+.mu-code-block-title {
+    display: block;
+    margin: -1em -1em 0.65em calc(-1 * var(--mu-code-caption-inset));
+    padding: 0.45em 1em;
+
+    color: var(--editor-color-80);
+    font-weight: 600;
+    font-family: var(--mu-font-family, 'Open Sans', 'Clear Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif);
+    line-height: 1.4;
+    white-space: pre-wrap;
+    text-align: center;
+    overflow-wrap: anywhere;
+
+    background-color: var(--float-hover-color);
+    border-radius: 8px 8px 0 0;
+}
+
+.mu-code-panel > .mu-code {
+    display: block;
+    overflow: auto;
+
+    /* Override the <code> UA monospace so the block's code font reaches the text. */
+    font-family: inherit;
+}
+
+/* wrapCodeBlocks → `.mu-code-wrap`; wraps long lines (overrides prism's `pre`). */
+.mu-code-wrap .mu-code-panel > .mu-code {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+}
+
+.mu-code-panel > .mu-code::-webkit-scrollbar {
+    display: block;
+    width: 6px;
+    height: 6px;
+}
+
+.mu-code-panel > .mu-code::-webkit-scrollbar-track {
+    background: var(--editor-color-10);
+    border-radius: 3px;
+}
+
+.mu-code-panel > .mu-code::-webkit-scrollbar-thumb {
+    background: var(--editor-color-30);
+    border-radius: 3px;
+}
+
+.mu-code-panel > .mu-code::-webkit-scrollbar-thumb:hover {
+    background: var(--editor-color-50);
+}
+
+.mu-code-copy,
+.mu-code-copy-image {
+    position: absolute;
+    top: 0.5em;
+    right: 0.5em;
+    z-index: 1;
+
+    width: 24px;
+    height: 24px;
+
+    border-radius: 4px;
+    cursor: pointer;
+    opacity: 0;
+
+    transition: opacity 0.2s ease-in-out;
+}
+
+.mu-code-copy-image {
+    padding: 4px;
+    color: var(--icon-color);
+}
+
+.mu-code-copy-image:disabled {
+    cursor: progress;
+}
+
+.mu-code.mu-active .mu-code-copy {
+    opacity: 0.5;
+}
+
+code.mu-code .mu-code-copy:hover {
+    opacity: 1 !important;
+}
+
+.mu-code:not(.mu-active):hover .mu-code-copy {
+    opacity: 0.5;
+}
+
+.mu-code-copy i.icon {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+
+    width: 16px;
+    height: 16px;
+    overflow: hidden;
+}
+
+.mu-code-copy i.icon > i[class^='icon-'] {
+    position: absolute;
+    left: -16px;
+
+    width: 100%;
+    height: 100%;
+
+    filter: drop-shadow(16px 0 var(--icon-color));
+}
+
+/* code block line numbers (option: codeBlockLineNumbers) */
+.mu-code-block:has(.mu-line-numbers-rows) {
+    --mu-code-caption-inset: 2.5em;
+    padding-left: 2.5em;
+}
+
+.mu-line-numbers-rows {
+    position: absolute;
+    top: 1em;
+    left: 0;
+    z-index: 0;
+
+    width: 2.5em;
+
+    font-size: 100%;
+    letter-spacing: -1px;
+
+    counter-reset: mu-linenumber;
+
+    user-select: none;
+
+    pointer-events: none;
+}
+
+.mu-line-numbers-rows > span {
+    position: absolute;
+    left: 0;
+    width: 100%;
+
+    counter-increment: mu-linenumber;
+    pointer-events: none;
+}
+
+.mu-line-numbers-rows > span::before {
+    position: relative;
+    top: 0.05em;
+
+    display: block;
+    padding-right: 0.8em;
+
+    color: var(--editor-color-30);
+    text-align: right;
+
+    transform: scale(0.8);
+
+    content: counter(mu-linenumber);
+}
+
+/* loose tight list */
+.mu-tight-list > li > p {
+    margin: 0;
+    padding: 0;
+}
+
+/* order list and bullet list — logical `inline-start` so nested-list
+   indentation mirrors correctly under `dir="rtl"` (#4673) */
+ol.mu-order-list,
+ul.mu-bullet-list {
+    padding-inline-start: 30px;
+}
+
+/* `data-style` and `data-delimiter` carry the fancy-list marker (`a.`, `IV)`,
+   `(1)`); a list without them is decimal with a period. */
+@counter-style mu-decimal-paren {
+    suffix: ') ';
+    system: extends decimal;
+}
+
+@counter-style mu-decimal-parens {
+    prefix: '(';
+    suffix: ') ';
+    system: extends decimal;
+}
+
+@counter-style mu-lower-alpha-paren {
+    suffix: ') ';
+    system: extends lower-alpha;
+}
+
+@counter-style mu-lower-alpha-parens {
+    prefix: '(';
+    suffix: ') ';
+    system: extends lower-alpha;
+}
+
+@counter-style mu-upper-alpha-paren {
+    suffix: ') ';
+    system: extends upper-alpha;
+}
+
+@counter-style mu-upper-alpha-parens {
+    prefix: '(';
+    suffix: ') ';
+    system: extends upper-alpha;
+}
+
+@counter-style mu-lower-roman-paren {
+    suffix: ') ';
+    system: extends lower-roman;
+}
+
+@counter-style mu-lower-roman-parens {
+    prefix: '(';
+    suffix: ') ';
+    system: extends lower-roman;
+}
+
+@counter-style mu-upper-roman-paren {
+    suffix: ') ';
+    system: extends upper-roman;
+}
+
+@counter-style mu-upper-roman-parens {
+    prefix: '(';
+    suffix: ') ';
+    system: extends upper-roman;
+}
+
+ol.mu-order-list {
+    --mu-list-period: decimal;
+    --mu-list-paren: mu-decimal-paren;
+    --mu-list-parens: mu-decimal-parens;
+    list-style: var(--mu-list-period) outside none;
+}
+
+ol.mu-order-list[data-style='lower-alpha'] {
+    --mu-list-period: lower-alpha;
+    --mu-list-paren: mu-lower-alpha-paren;
+    --mu-list-parens: mu-lower-alpha-parens;
+}
+
+ol.mu-order-list[data-style='upper-alpha'] {
+    --mu-list-period: upper-alpha;
+    --mu-list-paren: mu-upper-alpha-paren;
+    --mu-list-parens: mu-upper-alpha-parens;
+}
+
+ol.mu-order-list[data-style='lower-roman'] {
+    --mu-list-period: lower-roman;
+    --mu-list-paren: mu-lower-roman-paren;
+    --mu-list-parens: mu-lower-roman-parens;
+}
+
+ol.mu-order-list[data-style='upper-roman'] {
+    --mu-list-period: upper-roman;
+    --mu-list-paren: mu-upper-roman-paren;
+    --mu-list-parens: mu-upper-roman-parens;
+}
+
+ol.mu-order-list[data-delimiter=')'] {
+    list-style-type: var(--mu-list-paren);
+}
+
+ol.mu-order-list[data-delimiter='()'] {
+    list-style-type: var(--mu-list-parens);
+}
+
+ul.mu-bullet-list {
+    list-style: disc outside none;
+}
+
+/* nested lists carry no vertical margin (muyajs `li > ol, li > ul`) */
+li > ol.mu-order-list,
+li > ul.mu-bullet-list {
+    margin: 0;
+}
+
+/* list markers — default to `inherit` (current text color) so the bundled
+   light theme is unchanged; themes can recolor the bullets / numbers. */
+ol.mu-order-list > li::marker,
+ul.mu-bullet-list > li::marker {
+    color: var(--list-marker-color, inherit);
+}
+
+ul.mu-bullet-list:first-child,
+ol.mu-order-list:first-child {
+    margin-top: 0;
+}
+
+ul.mu-bullet-list:last-child,
+ol.mu-order-list:last-child {
+    margin-bottom: 0;
+}
+
+/* nested bullet markers follow the browser default cascade
+   (disc → circle → square), matching muyajs */
+ul.mu-bullet-list ul.mu-bullet-list,
+ol.mu-order-list ul.mu-bullet-list {
+    list-style-type: circle;
+}
+
+ul.mu-bullet-list ul.mu-bullet-list ul.mu-bullet-list,
+ul.mu-bullet-list ol.mu-order-list ul.mu-bullet-list,
+ol.mu-order-list ul.mu-bullet-list ul.mu-bullet-list,
+ol.mu-order-list ol.mu-order-list ul.mu-bullet-list {
+    list-style-type: square;
+}
+
+/* Focus mode (mirrors marktext muyajs `.ag-focus-mode`): when the editor
+   container carries `mu-focus-mode`, dim every top-level block and restore full
+   opacity on the active one. `mu-active` is applied to the whole ancestor chain
+   of the focused content block, so the top-level block containing the cursor
+   keeps `opacity: 1`. The class is toggled by `Muya#setFocusMode`.
+
+   Placed ahead of the task-list rules so the low-specificity
+   `.mu-focus-mode .mu-container > *` selector precedes the higher-specificity
+   `li.mu-task-list-item > … ~ *` rule below (stylelint no-descending-specificity).
+   They target disjoint elements and set different properties, so order has
+   no visual effect. */
+.mu-focus-mode .mu-container > * {
+    opacity: 0.25;
+
+    transition: opacity 0.2s ease-in-out;
+}
+
+.mu-focus-mode .mu-container > .mu-active {
+    opacity: 1;
+}
+
+/* task list — GitHub hides a task item's marker and pulls its checkbox into the
+   marker gutter, numbered or not (`li.task-list-item` in github-markdown-css). */
+ul.mu-task-list,
+ol.mu-task-list {
+    padding-inline-start: 30px;
+}
+
+li.mu-task-list-item {
+    position: relative;
+
+    list-style-type: none;
+}
+
+li.mu-task-list-item > input[type='checkbox'],
+li.mu-task-list-item > span.mu-task-list-checkbox {
+    position: absolute;
+
+    /* Center the 18px circle (drawn by ::before at top:-2px, so its center sits
+       7px below this box's top) on the first text line, whose vertical midpoint
+       is `0.5 * line-height * font-size`. The editor font is read from
+       `--mu-font-size` rather than `em` on purpose: on Chromium the checkbox is
+       a real <input>, which keeps the UA form-control font size and ignores
+       `font-size: inherit`, so `em` here would be frozen and the marker would
+       stop tracking the editor font. Custom properties still inherit into the
+       input, so this stays aligned at every font size. */
+    top: calc(var(--mu-line-height, 1.6) * 0.5 * var(--mu-font-size, 16px) - 7px);
+
+    width: 12px;
+    height: 12px;
+
+    /* Drop the UA <input> margin (3px top), which otherwise pushes the
+       absolutely-positioned marker below the computed `top`. */
+    margin: 0;
+
+    transform-origin: center;
+    cursor: pointer;
+
+    transition: all 0.2s ease;
+
+    appearance: none;
+    inset-inline-start: -23px;
+}
+
+.mu-read-only:not(.mu-interactive-tasks) li.mu-task-list-item > .mu-task-list-checkbox {
+    cursor: default;
+}
+
+li.mu-task-list-item > input.mu-checkbox-checked ~ *,
+li.mu-task-list-item > span.mu-checkbox-checked ~ * {
+    color: var(--editor-color-50);
+}
+
+li.mu-task-list-item > input[type='checkbox']::before,
+li.mu-task-list-item > span.mu-task-list-checkbox::before {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+
+    display: inline-block;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+
+    background-color: var(--editor-bg-color);
+    border: 2px solid var(--editor-color-50);
+    border-radius: 50%;
+
+    transition: all 0.2s ease;
+
+    content: '';
+}
+
+li.mu-task-list-item > input::after,
+li.mu-task-list-item > span.mu-task-list-checkbox::after {
+    position: absolute;
+    top: 1px;
+    left: 4px;
+
+    display: inline-block;
+    box-sizing: content-box;
+    width: 8px;
+    height: 4px;
+
+    border: 2px solid var(--editor-bg-color);
+    border-top: none;
+    border-right: none;
+    transform: rotate(-45deg) scale(0);
+    transform-origin: bottom;
+
+    transition: all 0.2s ease;
+
+    content: '';
+}
+
+li.mu-task-list-item > input.mu-checkbox-checked::after,
+li.mu-task-list-item > span.mu-checkbox-checked::after {
+    transform: rotate(-45deg) scale(1);
+}
+
+li.mu-task-list-item > input.mu-checkbox-checked::before,
+li.mu-task-list-item > span.mu-checkbox-checked::before {
+    background: var(--theme-color);
+    border-color: var(--theme-color);
+    box-shadow: 0 3px 12px 0 var(--selection-color);
+}
+
+/* table */
+.mu-table {
+    position: relative;
+
+    margin: 0.5em 0 0;
+    padding: 0.5em 0;
+    overflow-x: auto;
+}
+
+.mu-table-inner {
+    --mu-cell-padding-x: 13px;
+    --mu-cell-auto-min-width: calc(2em + 2 * var(--mu-cell-padding-x));
+    width: 100%;
+    max-width: 100%;
+    padding: 0;
+
+    word-break: initial;
+
+    border-collapse: collapse;
+}
+
+.mu-table-inner tr {
+    margin: 0;
+    padding: 0;
+}
+
+.mu-table-inner tr th {
+    position: relative;
+
+    margin: 0;
+    padding: 6px var(--mu-cell-padding-x);
+
+    font-weight: bold;
+    text-align: left;
+}
+
+.mu-table-inner tr td {
+    position: relative;
+
+    margin: 0;
+    padding: 6px var(--mu-cell-padding-x);
+
+    text-align: left;
+}
+
+.mu-table-cell[hidden] {
+    display: none !important;
+}
+
+.mu-table-cell[style*='--mu-cell-width']:not([colspan]) {
+    box-sizing: border-box;
+    width: var(--mu-cell-width);
+    min-width: min(var(--mu-cell-width), var(--mu-cell-auto-min-width));
+    max-width: var(--mu-cell-width);
+}
+
+/* Explicit document widths take precedence over a theme's default table width. */
+.mu-table-inner.mu-table-sized {
+    width: auto;
+}
+
+.mu-table-inner.mu-table-fill {
+    width: 100%;
+}
+
+.mu-table-guide {
+    position: absolute;
+    z-index: 3;
+
+    background: var(--theme-color);
+
+    pointer-events: none;
+}
+
+.mu-table[data-resize-axis='column'] .mu-table-cell {
+    cursor: col-resize;
+}
+
+.mu-table[data-resize-axis='row'],
+.mu-table[data-resize-axis='row'] .mu-table-cell {
+    cursor: row-resize;
+}
+
+/* Let the filled column take the surplus after pixel widths and intrinsic cell minima. */
+.mu-table-inner.mu-table-fill .mu-table-cell:not(.mu-table-cell-fill, [style*='--mu-cell-width']) {
+    width: 1px;
+}
+
+.mu-table-inner tr:first-of-type td {
+    font-weight: bold;
+}
+
+.mu-table:has(.mu-table-end-caret) {
+    caret-color: transparent;
+}
+
+.mu-table-end-caret {
+    position: absolute;
+    bottom: 0;
+    z-index: 1;
+
+    width: 2px;
+    height: 1.2em;
+
+    pointer-events: none;
+    inset-inline-end: 0;
+}
+
+.mu-editor:focus-within:not(.mu-read-only) .mu-table-end-caret {
+    background: currentcolor;
+}
+
+.mu-table-inner tr th::before,
+.mu-table-inner tr td::before {
+    position: absolute;
+    inset: 0;
+
+    box-sizing: border-box;
+    width: calc(100% + 1px);
+    height: calc(100% + 1px);
+
+    border: 1px solid var(--table-border-color);
+
+    content: '';
+    pointer-events: none;
+}
+
+.mu-table-inner tr th:first-child,
+.mu-table-inner tr td:first-child {
+    margin-top: 0;
+}
+
+.mu-table-inner tr th:last-child,
+.mu-table-inner tr td:last-child {
+    margin-bottom: 0;
+}
+
+.mu-table-inner tr > :last-child::before,
+.mu-table-inner tr > .mu-table-cell-last-column::before {
+    width: 100%;
+}
+
+.mu-table-inner tr td.mu-table-cell-selected::before {
+    z-index: 1;
+
+    background: var(--editor-color-04);
+}
+
+.mu-table-inner tr td.mu-table-cell-border-top::before {
+    border-top-color: var(--theme-color);
+}
+
+.mu-table-inner tr td.mu-table-cell-border-right::before {
+    border-right-color: var(--theme-color);
+}
+
+.mu-table-inner tr td.mu-table-cell-border-bottom::before {
+    border-bottom-color: var(--theme-color);
+}
+
+.mu-table-inner tr td.mu-table-cell-border-left::before {
+    border-left-color: var(--theme-color);
+}
+
+.mu-table-inner td[data-align='left'] {
+    text-align: left;
+}
+
+.mu-table-inner td[data-align='center'] {
+    text-align: center;
+}
+
+.mu-table-inner td[data-align='right'] {
+    text-align: right;
+}
+
+/* html block and math block, diagram block */
+figure.mu-html-block > .mu-html-container,
+figure.mu-math-block > .mu-math-container,
+figure.mu-diagram-block:not(.mu-diagram-card) > .mu-diagram-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: -1;
+
+    width: 100%;
+    height: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+    overflow: visible;
+
+    opacity: 0;
+}
+
+figure:not(.mu-active, .mu-disable-html-render).mu-html-block .mu-html-container,
+figure:not(.mu-active).mu-math-block .mu-math-container,
+figure.mu-diagram-block:not(.mu-diagram-card):where(:not(.mu-active), .mu-embedded-drawing-block)
+    > .mu-diagram-container {
+    overflow: hidden;
+}
+
+figure.mu-active.mu-html-block .mu-html-container,
+figure.mu-disable-html-render.mu-html-block .mu-html-container,
+figure.mu-active.mu-math-block .mu-math-container,
+figure.mu-active.mu-diagram-block:not(.mu-diagram-card, .mu-embedded-drawing-block) > .mu-diagram-container {
+    position: relative;
+    z-index: 1;
+
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto;
+
+    opacity: 1;
+}
+
+figure.mu-html-block .mu-html-preview,
+figure.mu-math-block .mu-math-preview,
+figure.mu-diagram-block .mu-diagram-preview {
+    display: block;
+    width: 100%;
+}
+
+figure.mu-math-block .mu-math-preview .katex-display {
+    margin: 0;
+    padding: 1em 0;
+
+    overflow: auto hidden;
+}
+
+figure.mu-math-block .mu-math-preview .katex-display::-webkit-scrollbar {
+    display: block;
+    width: 3px;
+    height: 6px;
+}
+
+.katex-display > .katex > .katex-html:has(> .katex-tag) {
+    width: max-content;
+    min-width: 100%;
+}
+
+.katex-display > .katex > .katex-html > .katex-tag {
+    position: static;
+
+    float: right;
+    margin-left: 1em;
+}
+
+.mu-embedded-drawing-button {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0;
+
+    color: inherit;
+    vertical-align: top;
+
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+
+.mu-embedded-drawing-button > img {
+    display: block;
+}
+
+.mu-embedded-drawing-gap {
+    display: none;
+}
+
+.mu-editor:not(.mu-read-only) .mu-embedded-drawing-block:has(+ .mu-embedded-drawing-block) {
+    margin-bottom: 0;
+}
+
+.mu-editor:not(.mu-read-only) .mu-embedded-drawing-block + .mu-embedded-drawing-block {
+    margin-top: 0;
+}
+
+.mu-editor:not(.mu-read-only) .mu-embedded-drawing-block:has(+ .mu-embedded-drawing-block) > .mu-embedded-drawing-gap {
+    display: block;
+    height: 0.75em;
+
+    cursor: text;
+}
+
+/* to prevent plantuml img overflow */
+figure.mu-diagram-block .mu-diagram-preview img {
+    max-width: 100%;
+}
+
+.mu-embedded-drawing.mu-drawing-full-width .mu-embedded-drawing-button,
+.mu-embedded-drawing.mu-drawing-full-width .mu-embedded-drawing-button > img {
+    width: 100%;
+    height: auto;
+}
+
+.mu-embedded-drawing.mu-drawing-sized .mu-embedded-drawing-button > img {
+    width: var(--mu-drawing-width);
+    max-width: 100%;
+    height: auto;
+}
+
+/* to prevent rendered diagram <svg> (e.g. a wide sequence diagram) overflowing
+   and getting clipped by the block */
+figure.mu-diagram-block .mu-diagram-preview > svg {
+    max-width: 100%;
+    height: auto;
+}
+
+figure.mu-html-block .mu-html-preview > pre {
+    padding: 0 1rem;
+
+    white-space: pre-wrap;
+
+    background: inherit;
+    border: 0;
+    border-radius: 0.3em;
+}
+
+figure.mu-html-block.mu-active .mu-html-preview,
+figure.mu-html-block.mu-disable-html-render .mu-html-preview {
+    display: none;
+}
+
+/* html block, math block and diagram */
+figure.mu-html-block,
+figure.mu-math-block,
+figure.mu-diagram-block {
+    position: relative;
+}
+
+figure.mu-html-block:not(.mu-active, .mu-disable-html-render):hover,
+figure.mu-math-block:not(.mu-active):hover {
+    background: var(--editor-color-04);
+}
+
+figure.mu-math-block div.mu-math-preview,
+figure.mu-diagram-block div.mu-diagram-preview {
+    width: 100%;
+
+    text-align: center;
+}
+
+figure.mu-math-block div.mu-math-preview > svg {
+    width: 100%;
+}
+
+/* Diagram SVG recoloring — port of marktext's legacy theme block
+   (packages/muyajs/themes/default.css `figure[data-role] svg …`, ~lines
+   689-720) adapted to muya's DOM and kebab-cased vars. Mermaid and
+   vega-lite render an inline <svg> inside `.mu-diagram-preview`; these
+   rules rewrite the renderer's default black-on-white fills/strokes to the
+   editor's theme colors so diagrams follow the active theme (including
+   dark themes that override `--editor-bg-color` / `--editor-color`).
+   Additive and entirely theme-driven — on the bundled light theme
+   `--editor-bg-color` is white and `--editor-color` is the editor text
+   color, matching the diagrams' original look. */
+figure.mu-diagram-block .mu-diagram-preview svg rect[fill='#ffffff'],
+figure.mu-diagram-block .mu-diagram-preview svg path[fill='#ffffff'] {
+    fill: var(--editor-bg-color);
+}
+
+figure.mu-diagram-block .mu-diagram-preview svg text[fill='#000000'],
+figure.mu-diagram-block .mu-diagram-preview svg path[fill='#000000'],
+figure.mu-diagram-block .mu-diagram-preview svg use[fill='black'],
+figure.mu-diagram-block .mu-diagram-preview svg use[fill='#000000'] {
+    fill: var(--editor-color);
+}
+
+figure.mu-diagram-block .mu-diagram-preview svg rect[stroke='#000000'],
+figure.mu-diagram-block .mu-diagram-preview svg path[stroke='#000000'] {
+    stroke: var(--editor-color);
+}
+
+/* js-sequence-diagrams creates its <text> with no fill attribute and its
+   note/actor boxes with the 3-char `#fff`, so the attribute-keyed rules above
+   miss them and the labels/boxes stay black-on-white on dark themes (#3047).
+   Recolor the sequence SVG by element, scoped to `svg.sequence` so mermaid /
+   vega / flowchart (which set fills via attributes) are untouched. */
+figure.mu-diagram-block .mu-diagram-preview svg.sequence text {
+    fill: var(--editor-color);
+}
+
+figure.mu-diagram-block .mu-diagram-preview svg.sequence rect[fill='#fff'],
+figure.mu-diagram-block .mu-diagram-preview svg.sequence path[fill='#fff'] {
+    fill: var(--editor-bg-color);
+}
+
+figure.mu-active.mu-math-block > div.mu-math-preview,
+figure.mu-active.mu-diagram-block:not(.mu-diagram-card) > div.mu-diagram-preview:not(.mu-embedded-drawing) {
+    position: absolute;
+    top: calc(100% + 20px);
+    left: 50%;
+    z-index: 10000;
+
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.5rem;
+
+    background: var(--float-bg-color);
+    border: 1px solid var(--float-border-color);
+    border-radius: 4px;
+    box-shadow: 0 2px 12px 0 rgb(0 0 0 / 10%);
+    transform: translateX(-50%);
+}
+
+.mu-diagram-card {
+    overflow: hidden;
+
+    border: 1px solid var(--editor-color-10);
+    border-radius: 8px;
+}
+
+.mu-diagram-header {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+    padding: 0.5em 0.75em;
+
+    line-height: 1.4;
+
+    background: var(--editor-color-04);
+    border-bottom: 1px solid var(--editor-color-10);
+
+    user-select: none;
+}
+
+.mu-diagram-icon {
+    flex: none;
+    width: 1.125em;
+    height: 1.125em;
+    object-fit: contain;
+}
+
+.mu-diagram-title {
+    flex: 1;
+    min-width: 0;
+
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.mu-diagram-source-toggle {
+    display: inline-flex;
+    flex: none;
+    gap: 0.5em;
+    align-items: center;
+    min-height: 28px;
+    padding: 0.25em 0.5em;
+
+    color: inherit;
+    font: inherit;
+    font-size: 0.875em;
+
+    background: transparent;
+    border: 0;
+    border-radius: 4px;
+
+    cursor: pointer;
+}
+
+.mu-diagram-source-toggle::after {
+    width: 0.4em;
+    height: 0.4em;
+
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+    transform: translateY(-0.1em) rotate(45deg);
+
+    content: '';
+}
+
+.mu-diagram-source-toggle[aria-expanded='true']::after {
+    transform: translateY(0.1em) rotate(225deg);
+}
+
+.mu-diagram-source-toggle:hover {
+    background: var(--float-hover-color);
+}
+
+.mu-diagram-source-toggle:focus-visible {
+    outline: 2px solid var(--theme-color);
+}
+
+.mu-diagram-card > .mu-diagram-source {
+    margin: 0;
+    padding: 0.65em 1em 1em;
+
+    border: 0;
+    border-radius: 0;
+}
+
+/* A zero-size source stays addressable by selection and keyboard navigation. */
+.mu-diagram-card:not(.mu-diagram-source-open) > .mu-diagram-source,
+.mu-read-only .mu-diagram-card > .mu-diagram-source {
+    position: absolute;
+    top: 0;
+
+    width: 0;
+    height: 0;
+    padding: 0;
+    overflow: hidden;
+
+    opacity: 0;
+
+    pointer-events: none;
+}
+
+.mu-diagram-preview-panel {
+    padding: 0.75em 1em;
+}
+
+.mu-diagram-source-open > .mu-diagram-preview-panel {
+    border-top: 1px solid var(--editor-color-10);
+}
+
+.mu-diagram-caption {
+    display: block;
+    margin-bottom: 0.35em;
+
+    color: var(--editor-color-80);
+    font: 500 12px/1.4 var(--mu-font-family, system-ui, sans-serif);
+
+    user-select: none;
+}
+
+.mu-read-only .mu-diagram-source-toggle,
+.mu-read-only .mu-diagram-header > .mu-code-settings,
+.mu-read-only .mu-diagram-preview-panel > .mu-diagram-caption,
+.mu-diagram-card:not(.mu-diagram-source-open) .mu-diagram-preview-panel > .mu-diagram-caption {
+    display: none;
+}
+
+figure.mu-math-block span.mu-codeblock-content:first-of-type:empty::after {
+    color: var(--editor-color-30);
+
+    content: attr(math);
+}
+
+pre.mu-frontmatter span.mu-codeblock-content:first-of-type:empty::after {
+    color: var(--editor-color-30);
+
+    content: attr(frontMatter);
+}
+
+/* code html math ...code block style */
+pre.mu-active.mu-frontmatter::before {
+    content: attr(frontMatterStart);
+}
+
+pre.mu-active.mu-frontmatter::after {
+    content: attr(frontMatterEnd);
+}
+
+pre.mu-active.mu-math-container::before,
+pre.mu-active.mu-math-container::after {
+    content: '$$';
+}
+
+pre.mu-active.mu-frontmatter::before,
+pre.mu-active.mu-frontmatter::after,
+pre.mu-active.mu-math-container::before,
+pre.mu-active.mu-math-container::after {
+    position: absolute;
+    left: 0;
+
+    color: var(--editor-color-30);
+    font-weight: 100;
+}
+
+pre.mu-active.mu-frontmatter::before,
+pre.mu-active.mu-math-container::before {
+    top: -20px;
+}
+
+pre.mu-active.mu-frontmatter::after,
+pre.mu-active.mu-math-container::after {
+    bottom: -23px;
+}
+
+/* empty */
+
+.mu-empty,
+.mu-diagram-error {
+    color: var(--editor-color-50);
+    font-size: 14px;
+    font-family: monospace;
+    font-style: italic;
+    text-align: center;
+}
+
+.mu-diagram-error-detail {
+    margin-top: 6px;
+
+    font-size: 12px;
+    overflow-wrap: break-word;
+
+    opacity: 0.7;
+}
+
+/* content */
+.mu-content {
+    display: block;
+
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+
+    outline: none;
+}
+
+.mu-code-panel .mu-content {
+    white-space: inherit;
+}
+
+.mu-content:empty::after {
+    content: '\200B';
+}
+
+/* `placeholder` is only set while the quick-insert menu is open. Match on it
+   rather than generating an empty ::after the rest of the time: the box still
+   takes part in layout, and a block ending in a soft line break ends with a
+   block-level `mu-line-end` span the inline box cannot share a line with, so
+   it claimed a line of its own (#5282). */
+.mu-show-quick-insert-hint .mu-paragraph.mu-active > .mu-paragraph-content[placeholder]:first-of-type::after {
+    padding-left: 8px;
+
+    color: var(--editor-color-30);
+
+    content: attr(placeholder);
+}
+
+.mu-show-quick-insert-hint .mu-paragraph.mu-active > .mu-paragraph-content:first-of-type:empty::after {
+    color: var(--editor-color-30);
+
+    content: attr(empty-hint);
+}
+
+.mu-table-cell-content {
+    position: relative;
+    z-index: 2;
+
+    min-width: 2em;
+
+    overflow-wrap: anywhere;
+}
+
+.mu-table-cell[style*='--mu-cell-width'] .mu-table-cell-content {
+    min-width: 0;
+}
+
+/* Footnote definition block — port of marktext's `figure[data-role='FOOTNOTE']`
+   styling (src/muya/lib/assets/styles/index.css:194-246) with class prefix
+   `ag-` → `mu-` and CSS-var names rebound to the new repo's kebab-case set.
+   Layout: tinted figure with the `[^id]:` label absolutely positioned at the
+   top-left corner of the padding area, so the body text starts below it and
+   doesn't collide. */
+
+/* The top-of-file `.mu-container figure:not(.mu-table)` rule sets `padding:
+   0.5em 0; margin: 0` at specificity 0,2,1 and would otherwise win over a
+   plain `figure.mu-footnote`. Use `.mu-container figure.mu-footnote` to
+   match the same specificity, then source order wins. */
+.mu-container figure.mu-footnote {
+    position: relative;
+
+    /* Vertical separation between consecutive footnotes; 0 horizontal so the
+       block sits flush with the surrounding paragraphs. */
+    margin: 1.4em 0;
+    padding: 1.2em 2em 0.05em 1em;
+
+    font-size: 0.8em;
+
+    background: var(--editor-color-04);
+    opacity: 0.8;
+}
+
+.mu-container figure.mu-footnote pre {
+    font-size: 0.8em;
+}
+
+.mu-container figure.mu-footnote span code,
+.mu-container figure.mu-footnote td code,
+.mu-container figure.mu-footnote th code {
+    font-size: 0.8em;
+}
+
+.mu-container figure.mu-footnote > .mu-footnote-input {
+    position: absolute;
+    top: 0.2em;
+    left: 0;
+    z-index: 1;
+
+    min-width: 80px;
+    padding: 0 1em;
+
+    color: var(--editor-color);
+    font-weight: 600;
+    font-size: 14px;
+
+    font-family: monospace;
+
+    background: transparent;
+}
+
+.mu-container figure.mu-footnote > .mu-footnote-input::before {
+    content: '[^';
+}
+
+.mu-container figure.mu-footnote > .mu-footnote-input::after {
+    content: ']:';
+}
+
+/* The lowercase "footnote" badge in the top-right corner, only when the
+   block is active (focus inside its body) — same hint marktext shows via
+   `figure[data-role='FOOTNOTE'].ag-active::before`. */
+.mu-container figure.mu-footnote.mu-active::before {
+    position: absolute;
+    top: 0.2em;
+    right: 1em;
+
+    color: var(--editor-color-30);
+
+    font-size: 12px;
+
+    content: 'footnote';
+}
+
+/* Bottom-right ↩︎ backlink — clicking it jumps to the first
+   `<sup id="noteref-{id}">` reference. The `<i>` is appended to the figure
+   by `Footnote.create` and carries its own click listener. */
+.mu-container figure.mu-footnote > i.mu-footnote-backlink {
+    position: absolute;
+    right: 0.5em;
+    bottom: 0.5em;
+    z-index: 100;
+
+    display: block;
+    width: 20px;
+    height: 20px;
+
+    color: var(--editor-color-50);
+    font-family: sans-serif;
+    font-style: normal;
+    line-height: 20px;
+    text-align: center;
+
+    cursor: pointer;
+}
+
+.mu-container figure.mu-footnote > i.mu-footnote-backlink:hover {
+    color: var(--theme-color);
+}

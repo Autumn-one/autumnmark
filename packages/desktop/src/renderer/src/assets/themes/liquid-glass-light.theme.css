@@ -1,0 +1,29 @@
+:root {
+  color-scheme: light;
+  --editorBgColor: #e8f1fa;
+  --themeColor: #005e89;
+  --glass-ink: #102438;
+  --glass-bright: #06182c;
+  --glass-secondary: #233c54;
+  --glass-muted: #385168;
+  --glass-card: #f5faff;
+  --glass-code: #e2edf8;
+  --glass-rim: rgb(255 255 255 / 62%);
+  --glass-shine: rgb(255 255 255 / 24%);
+  --glass-panel: rgb(249 253 255 / 25%);
+  --glass-edge: rgb(34 74 112 / 16%);
+  --glass-glow: rgb(116 209 241 / 26%);
+  --glass-dusk: rgb(160 159 249 / 18%);
+  --glass-cover-ink: #0b3056;
+  --glass-cover: radial-gradient(ellipse 40% 125% at 85% -12%, #fcfaffb5, transparent 82%),
+    radial-gradient(ellipse 72% 96% at 86% 95%, #7dcce8, transparent 68%),
+    linear-gradient(116deg, #f4feffce, #d6f2ffb8 36%, #a5dafa 66%, #b4b7f9);
+  --glass-beam: linear-gradient(100deg, #008ed3, #48d3e3 45%, #8c9afa 80%, transparent);
+  --glass-pane-row: 0%;
+  --glass-ray-opacity: 1;
+  --glass-sky: #208fbc;
+  --glass-lilac: #7965d9;
+  --glass-mark: rgb(129 226 231 / 45%);
+  --glass-frost: rgb(247 252 255 / 34%);
+  --glass-shadow: rgb(42 91 136 / 10%);
+}

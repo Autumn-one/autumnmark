@@ -1,0 +1,288 @@
+.mu-chart {
+    --mu-chart-ink: var(--editor-color, #384252);
+    --mu-chart-edge: color-mix(in srgb, var(--mu-chart-ink) 14%, transparent);
+    --mu-chart-1: color-mix(in srgb, var(--mu-rich-accent) 56%, #197784);
+    --mu-chart-2: color-mix(in srgb, #e07c31 89%, var(--mu-chart-ink));
+    --mu-chart-3: color-mix(in srgb, #6d74de 89%, var(--mu-chart-ink));
+    --mu-chart-4: color-mix(in srgb, #d55778 89%, var(--mu-chart-ink));
+    --mu-chart-5: color-mix(in srgb, #8a9d32 89%, var(--mu-chart-ink));
+    --mu-chart-6: color-mix(in srgb, #a465bd 89%, var(--mu-chart-ink));
+    --mu-chart-7: color-mix(in srgb, #ca9c32 89%, var(--mu-chart-ink));
+    --mu-chart-8: color-mix(in srgb, #338acf 89%, var(--mu-chart-ink));
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 12px;
+
+    color: var(--mu-chart-ink);
+    line-height: 1.4;
+
+    background: color-mix(in srgb, var(--mu-rich-accent) 2.5%, transparent);
+    border: 1px solid var(--mu-chart-edge);
+    border-radius: 14px;
+    cursor: default;
+    container-type: inline-size;
+    margin-block: 1em;
+}
+
+.mu-chart[hidden],
+.mu-chart [hidden],
+.mu-read-only .mu-rich-bar[data-kind='chart'],
+.mu-chart-title:empty,
+.mu-chart-head:where(:has(> .mu-chart-title:only-child:empty)) {
+    display: none !important;
+}
+
+.mu-rich-bar[data-kind='chart']:has(+ .mu-chart:not([hidden])) {
+    position: relative;
+    top: 13px;
+    z-index: 2;
+
+    margin-block: 1em -32px;
+    margin-inline-end: 13px;
+}
+
+.mu-rich-bar[data-kind='chart'] + .mu-chart {
+    margin-block-start: 0;
+}
+
+.mu-container > .mu-chart:not(.mu-chart-view-chart) {
+    margin-block-end: 0;
+}
+
+.mu-container > .mu-table.mu-chart-table {
+    margin-block-start: 0.25em;
+}
+
+.mu-chart-head,
+.mu-chart-tools,
+.mu-chart-types,
+.mu-chart-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+}
+
+.mu-chart-head {
+    justify-content: space-between;
+    break-after: avoid;
+}
+
+.mu-editor:not(.mu-read-only) .mu-rich-bar[data-kind='chart'] + .mu-chart > .mu-chart-head {
+    --mu-chart-source-width: 42px;
+    padding-inline-end: var(--mu-chart-source-width);
+}
+
+.mu-chart-head > .mu-chart-title {
+    flex: 1 1 7em;
+    padding: 4px;
+
+    color: inherit;
+    font-weight: 650;
+    font-size: 1em;
+    overflow-wrap: anywhere;
+}
+
+.mu-chart-types,
+.mu-chart-views {
+    gap: 2px;
+    padding: 2px;
+
+    background: color-mix(in srgb, currentcolor 4%, transparent);
+    border: 1px solid var(--mu-chart-edge);
+    border-radius: 10px;
+}
+
+.mu-chart-tools button {
+    display: inline-grid;
+    box-sizing: border-box;
+    width: 30px;
+    height: 26px;
+    padding: 0;
+
+    color: inherit;
+
+    background: transparent;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    place-items: center;
+}
+
+.mu-chart-tools button:hover {
+    background: color-mix(in srgb, currentcolor 8%, transparent);
+}
+
+.mu-chart-tools button[aria-pressed='true'] {
+    color: color-mix(in srgb, var(--mu-rich-accent) 40%, currentcolor);
+
+    background: var(--mu-rich-tint);
+    box-shadow: inset 0 0 0 1px var(--mu-chart-edge);
+}
+
+.mu-chart-point {
+    cursor: pointer;
+}
+
+.mu-chart-tools button:focus-visible,
+.mu-chart-point:focus-visible {
+    outline: 2px solid var(--mu-rich-accent);
+    outline-offset: 2px;
+}
+
+.mu-chart-plot {
+    position: relative;
+
+    padding: 12px 0;
+    break-inside: avoid;
+}
+
+.mu-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+
+    color: inherit;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-chart-point:is(:hover, :focus-visible) {
+    stroke: currentcolor;
+    stroke-width: 1.5;
+}
+
+.mu-chart-tooltip {
+    position: absolute;
+    z-index: 2;
+
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(260px, 90%);
+    padding: 7px 11px;
+
+    color: var(--mu-chart-ink);
+    font-weight: 600;
+    font-size: 0.82em;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+
+    background: var(--float-bg-color, white);
+    border: 1px solid var(--mu-chart-edge);
+    border-radius: 9px;
+    box-shadow: var(--float-shadow, 0 4px 16px rgb(0 0 0 / 12%));
+    backdrop-filter: blur(10px);
+
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    justify-content: center;
+    padding: 8px 6px 0;
+
+    font-size: 0.84em;
+}
+
+.mu-chart-legend > span {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.mu-chart-legend > span > i {
+    flex: none;
+    width: 9px;
+    height: 9px;
+
+    border-radius: 3px;
+}
+
+.mu-chart-empty {
+    padding: 2em 1em;
+
+    font-size: 0.9em;
+    text-align: center;
+
+    border: 1px dashed var(--mu-chart-edge);
+    border-radius: 8px;
+}
+
+.markdown-body .mu-chart-table > table {
+    width: 100%;
+    margin-bottom: 0;
+
+    table-layout: fixed;
+}
+
+@container (width < 430px) {
+    .mu-chart-head > .mu-chart-title {
+        flex-basis: 100%;
+    }
+
+    .mu-chart-head:has(.mu-chart-title:not(:empty)) > .mu-chart-tools {
+        margin-inline-end: calc(-1 * var(--mu-chart-source-width, 0px));
+    }
+
+    .mu-chart-tools button {
+        width: 26px;
+    }
+}
+
+@container (width < 360px) {
+    .mu-chart-ready .mu-chart-label {
+        font-size: 14px;
+    }
+
+    .mu-table.mu-chart-table .mu-table-inner {
+        --mu-cell-padding-x: clamp(3px, 1.8cqi, 6px);
+        font-size: 0.88em;
+    }
+}
+
+@media screen {
+    .mu-chart-ready.mu-chart-view-table .mu-chart-plot,
+    .mu-chart-ready.mu-chart-view-chart .mu-chart-table {
+        display: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .mu-chart-tools button[aria-pressed='true'] {
+        outline: 2px solid Highlight;
+    }
+
+    .mu-chart-svg,
+    .mu-chart-legend > span > i {
+        color: CanvasText;
+        forced-color-adjust: none;
+    }
+
+    .mu-chart-point:focus-visible {
+        outline-color: Highlight;
+    }
+}
+
+@media print {
+    .mu-container > .mu-table.mu-chart-table.mu-rich-hidden {
+        display: block !important;
+    }
+
+    .mu-chart-tools,
+    .mu-chart-tooltip {
+        display: none;
+    }
+
+    .mu-chart-plot {
+        print-color-adjust: exact;
+    }
+}

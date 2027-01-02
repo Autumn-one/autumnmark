@@ -1,0 +1,148 @@
+/* The editor positions the image wrapper. Export uses the img itself. */
+.markdown-body:has(.mu-wrap-image, .mu-picture-backdrop),
+.markdown-body :has(> .mu-picture-backdrop),
+.mu-paragraph:has(> .mu-picture-backdrop) {
+    container-type: inline-size;
+}
+
+:is(.mu-container, .markdown-body):has(.mu-wrap-image)::after,
+:is(.mu-container, .markdown-body) :is(li, blockquote, details, .mu-export-panel):has(.mu-wrap-image)::after {
+    display: block;
+    clear: both;
+
+    content: '';
+}
+
+:is(.mu-container, .markdown-body) p:has(.mu-wrap-image) {
+    min-height: 1px;
+}
+
+:is(.mu-container, .markdown-body) p:has(.mu-wrap-image) ~ :is(:not(p), p:has([data-align], [data-am-layout])) {
+    clear: both;
+}
+
+:is(.mu-container, .markdown-body) .mu-wrap-image {
+    --mu-wrap-gap: 1rem;
+    display: block;
+    max-width: 50%;
+    margin: 0 0 0.5rem;
+    break-inside: avoid;
+}
+
+/* Reserve the rest of the line when a fixed-width picture leaves less than 12rem for text. */
+:is(.mu-container, .markdown-body) .mu-wrap-image.mu-wrap-sized {
+    --mu-wrap-gap: max(0px, min(100% - var(--mu-wrap-width), max(1rem, (var(--mu-wrap-width) + 13rem - 100%) * 1000)));
+    max-width: 100%;
+}
+
+:is(.mu-container, .markdown-body) .mu-wrap-image[data-am-layout='wrap-left'] {
+    float: left;
+    margin-right: var(--mu-wrap-gap);
+}
+
+:is(.mu-container, .markdown-body) .mu-wrap-image[data-am-layout='wrap-right'] {
+    float: right;
+    margin-left: var(--mu-wrap-gap);
+}
+
+:is(.mu-container, .markdown-body) :is(td, th) [data-am-layout^='wrap-'],
+:is(.mu-container, .markdown-body) .mu-wrap-block {
+    display: block;
+    max-width: 100%;
+    margin: 0.5rem auto;
+
+    text-align: center;
+}
+
+@container (max-width: 480px) {
+    :is(.mu-container, .markdown-body) .mu-wrap-image[data-am-layout] {
+        float: none;
+        max-width: 100%;
+        margin: 0.5rem auto;
+
+        text-align: center;
+    }
+}
+
+:is(.mu-container, .markdown-body) .mu-picture-backdrop {
+    position: relative;
+
+    box-sizing: border-box;
+    min-height: clamp(4.5rem, var(--mu-backdrop-size, max(12rem, 50cqi)), 28rem);
+    padding: 1rem 1.25rem;
+
+    border-radius: 0.5rem;
+    isolation: isolate;
+    break-inside: avoid;
+}
+
+/* A zero-advance inline atom keeps Chromium's insertion point in an otherwise empty paragraph.
+   Opacity on this span would paint a new stacking context over the text. */
+.mu-container .mu-picture-backdrop span.mu-image-background {
+    position: static;
+
+    display: inline-block;
+    width: 1px;
+    height: 1rem;
+    margin: 0 -1px 0 0;
+    overflow: visible;
+
+    vertical-align: baseline;
+
+    background: transparent;
+
+    pointer-events: none;
+}
+
+.markdown-body .mu-picture-backdrop img.mu-image-background,
+.mu-container .mu-picture-backdrop span.mu-image-background > :is(.mu-image-container, .mu-embedded-picture-surface) {
+    position: absolute;
+    z-index: -1;
+
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    object-fit: cover;
+    overflow: hidden;
+
+    border-radius: 0.5rem;
+    opacity: var(--mu-backdrop-opacity, 0.15);
+
+    pointer-events: none;
+    inset: 0;
+}
+
+/* ViewBox-only SVGs can carry an inline pixel width from the image loader. */
+.mu-container .mu-picture-backdrop span.mu-image-background > .mu-image-container > img,
+.mu-container .mu-picture-backdrop span.mu-image-background > .mu-embedded-picture-surface > img {
+    display: block;
+    width: 100%;
+    min-width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.mu-container .mu-wrap-image:has(img[width]) {
+    max-width: 100%;
+}
+
+.mu-image-background .mu-embedded-picture-badge {
+    display: none;
+}
+
+.mu-image-background[data-am-opacity='0.1'] {
+    --mu-backdrop-opacity: 0.1;
+}
+
+.mu-image-background[data-am-opacity='0.25'] {
+    --mu-backdrop-opacity: 0.25;
+}
+
+.mu-image-background[data-am-opacity='0.4'] {
+    --mu-backdrop-opacity: 0.4;
+}
+
+.mu-image-background[data-am-opacity='0.6'] {
+    --mu-backdrop-opacity: 0.6;
+}

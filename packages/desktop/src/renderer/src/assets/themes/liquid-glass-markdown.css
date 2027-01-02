@@ -1,0 +1,512 @@
+:root {
+  --glass-aqua: #006a73;
+  --glass-indigo: #51409b;
+  --glass-gold: #844208;
+  --glass-green: #126442;
+  --glass-red: #a32748;
+  --glass-stroke: inset 0 0 0 1px var(--glass-edge), var(--glass-bevel);
+  --glass-depth: 0 5px 16px -7px var(--glass-shadow), 0 1px 2px var(--glass-shadow);
+  --glass-wash: linear-gradient(115deg, var(--glass-shine), transparent 65%), var(--glass-panel);
+}
+
+body.dark {
+  --glass-aqua: #70eee3;
+  --glass-indigo: #c7baff;
+  --glass-gold: #ffd08b;
+  --glass-green: #82edaf;
+  --glass-red: #ffabb9;
+}
+
+:root .mu-container {
+  --glass-spectrum: linear-gradient(100deg, var(--themeColor), var(--glass-aqua) 50%, var(--glass-indigo));
+  --glass-rule: color-mix(in srgb, var(--themeColor) 35%, transparent);
+  --glass-mist: color-mix(in srgb, var(--glass-card) 48%, transparent);
+  --glass-focus: 0 0 0 2px var(--themeColor30);
+  --mu-code-line-highlight: var(--themeColor20);
+  --link-color: var(--themeColor);
+  --hr-color: var(--glass-rule);
+  --footnote-bg-color: var(--themeColor10);
+}
+
+:root .mu-container :is(.mu-copy-header-link, .mu-fold-toggle) { color: var(--themeColor); }
+:root .mu-container .mu-fold-toggle.mu-folded { background: var(--themeColor10); border-radius: 5px; }
+:root .mu-container .mu-paragraph { text-rendering: optimizeLegibility; }
+:root .mu-container .mu-paragraph:not(.toc-container) + .mu-paragraph:not(.toc-container) { margin-block-start: .72em; }
+:root .mu-container .mu-gray:not(.mu-hide) { color: var(--glass-muted); }
+:root .mu-container .mu-hard-line-break-space::before { color: var(--themeColor); }
+:root .mu-container .mu-soft-line-break:not(.mu-hide) { color: var(--glass-secondary); }
+
+:root .mu-container :is(strong, b).mu-inline-rule {
+  color: var(--glass-bright);
+  font-weight: 750;
+}
+:root .mu-container em.mu-inline-rule { color: var(--glass-indigo); }
+:root .mu-container :is(em strong, strong em).mu-inline-rule { color: var(--glass-aqua); }
+:root .mu-container u:not(.mu-inline-blank, [data-blank]) {
+  text-decoration-color: var(--glass-aqua);
+  text-decoration-thickness: .1em;
+  text-underline-offset: .22em;
+}
+:root .mu-container :is(del.mu-inline-rule, s, strike):not(.mu-inline-diff-deletion) {
+  color: var(--glass-muted);
+  text-decoration-color: var(--glass-red);
+  text-decoration-thickness: .09em;
+}
+:root .mu-container mark:not(.mu-highlight) {
+  color: var(--glass-ink);
+  background: linear-gradient(174deg, color-mix(in srgb, var(--glass-mark) 60%, transparent), var(--glass-mark));
+  box-shadow: inset 0 -1.5px var(--glass-mark), inset 0 1px var(--glass-rim);
+  border-radius: .26em;
+  padding: .06em .14em;
+  box-decoration-break: clone;
+}
+:root .mu-container :is(sup, sub):not(.mu-inline-footnote-identifier, .footnote-ref) {
+  color: var(--glass-aqua);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+:root .mu-container sub:not([class]), :root .mu-container sub.mu-inline-rule { color: var(--glass-indigo); }
+:root .mu-container :is(.mu-inline-diff-addition, .mu-inline-diff-deletion) {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 4px;
+  padding: .08em .28em;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent), var(--glass-bevel);
+  box-decoration-break: clone;
+}
+:root .mu-container .mu-inline-diff-addition { color: var(--glass-green); text-decoration: underline; text-underline-offset: .2em; }
+:root .mu-container .mu-inline-diff-deletion { color: var(--glass-red); text-decoration: line-through; }
+:root .mu-container :is(.mu-link, .mu-reference-link, .mu-auto-link, .mu-raw-html:where(a[href])) {
+  color: var(--themeColor);
+  text-decoration: underline;
+  text-underline-offset: .21em;
+  text-decoration-color: var(--themeColor50);
+  text-decoration-thickness: .08em;
+}
+:root .mu-container .mu-auto-link { text-decoration-style: dotted; }
+:root .mu-container .mu-reference-link { text-decoration-style: dashed; }
+:root .mu-container :is(.mu-link, .mu-reference-link, .mu-auto-link):hover {
+  background: var(--themeColor10);
+  text-decoration-color: currentColor;
+}
+:root .mu-container .mu-reference-label { color: var(--glass-indigo); }
+:root .mu-container :is(.mu-reference-title, .mu-link-in-bracket) { color: var(--glass-secondary); font-style: italic; }
+:root .mu-container :is(.mu-reference-marker, .mu-html-tag, .mu-html-escape-marker):not(.mu-hide) {
+  color: var(--glass-muted);
+  font-family: var(--mu-code-font-family, monospace);
+}
+:root .mu-container :is(a[name], a[id]):target { outline: 2px solid var(--glass-rule); outline-offset: 3px; }
+:root .mu-container .mu-emoji-marked-text::before { text-shadow: 0 1px 3px var(--glass-edge); }
+:root .mu-container .mu-emoji-marked-text:not(.mu-hide, .mu-warn) { color: var(--glass-aqua); }
+:root .mu-container .mu-html-escape::before { color: var(--glass-ink); }
+:root .mu-container code.mu-inline-rule {
+  color: var(--themeColor);
+  background: linear-gradient(115deg, var(--glass-shine), transparent), var(--themeColor10);
+  box-shadow: var(--glass-stroke);
+  border-radius: 5px;
+  padding: .1em .32em;
+  box-decoration-break: clone;
+}
+:root .mu-container kbd {
+  padding: .08em .42em;
+  color: var(--glass-bright);
+  font: 600 .84em/1.4 var(--mu-code-font-family, monospace);
+  background: var(--glass-wash);
+  border: 1px solid var(--glass-edge);
+  border-bottom-width: 2px;
+  box-shadow: var(--glass-bevel);
+  border-radius: 5px;
+}
+:root .mu-container abbr[title] {
+  color: var(--glass-indigo);
+  text-decoration: underline dotted;
+  text-underline-offset: .2em;
+}
+:root .mu-container ruby rt { color: var(--themeColor); letter-spacing: .06em; }
+
+:root .mu-container .mu-block-quote:not(.mu-github-alert) {
+  margin: 1.12em 0;
+  padding: 1em 1.4em 1em clamp(40px, 7cqi, 56px);
+  color: var(--glass-secondary);
+  border: 1px solid var(--glass-edge);
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--themeColor10), transparent 79%), var(--glass-frost);
+  box-shadow: var(--glass-bevel), var(--glass-depth);
+}
+:root .mu-container .mu-block-quote:not(.mu-github-alert)::before {
+  content: '“';
+  top: 7px;
+  left: clamp(9px, 2cqi, 15px);
+  width: auto;
+  height: auto;
+  font: bold clamp(38px, 7cqi, 52px)/1.1 Georgia, serif;
+  color: transparent;
+  background: linear-gradient(168deg, var(--themeColor) 20%, var(--glass-sky) 46%, var(--glass-rim)) text;
+  pointer-events: none;
+  user-select: none;
+}
+:root .mu-container .mu-block-quote .mu-block-quote:not(.mu-github-alert) {
+  border-inline-start: 3px solid var(--glass-indigo);
+  padding-inline-start: 1em;
+  background: var(--glass-panel);
+}
+:root .mu-container .mu-block-quote .mu-block-quote:not(.mu-github-alert)::before { content: none; }
+:root .mu-container .mu-block-quote > :first-child { margin-block-start: 0; }
+:root .mu-container .mu-block-quote > :last-child { margin-block-end: 0; }
+:root .mu-container .mu-github-alert[data-alert-type="note"] { --mu-alert-color: var(--themeColor); }
+:root .mu-container .mu-github-alert[data-alert-type="tip"] { --mu-alert-color: var(--glass-green); }
+:root .mu-container .mu-github-alert[data-alert-type="important"] { --mu-alert-color: var(--glass-indigo); }
+:root .mu-container .mu-github-alert[data-alert-type="warning"] { --mu-alert-color: var(--glass-gold); }
+:root .mu-container .mu-github-alert[data-alert-type="caution"] { --mu-alert-color: var(--glass-red); }
+:root .mu-container .mu-block-quote.mu-github-alert {
+  margin-inline: 0;
+  padding: .75em 1em;
+  border: 1px solid color-mix(in srgb, var(--mu-alert-color) 23%, transparent);
+  border-radius: 13px;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--mu-alert-color) 8%, transparent), transparent 76%), var(--glass-frost);
+  box-shadow: var(--glass-bevel), 0 2px 6px -3px var(--glass-shadow);
+}
+:root .mu-container .mu-block-quote.mu-github-alert::before {
+  content: '';
+  display: block;
+  inset: 13px auto 13px -1px;
+  width: 3px;
+  height: auto;
+  border-radius: 4px;
+  background: linear-gradient(var(--glass-edge), var(--mu-alert-color), var(--glass-edge));
+  pointer-events: none;
+}
+:root .mu-container .mu-github-alert > .mu-alert-title {
+  color: var(--mu-alert-color);
+  letter-spacing: .035em;
+  font-weight: 700;
+}
+:root .mu-container .mu-github-alert .mu-paragraph { color: var(--glass-ink); }
+:root .mu-container .mu-thematic-break {
+  position: relative;
+  margin-block: 1.35em;
+}
+:root .mu-container hr.mu-thematic-break {
+  height: 1.5em;
+  border: 0;
+  background: none;
+}
+:root .mu-container .mu-thematic-break:not(.mu-active)::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  background:
+    radial-gradient(circle at calc(50% - 27px) 50%, var(--glass-sky) 1.5px, transparent 2px),
+    radial-gradient(circle at calc(50% + 27px) 50%, var(--glass-sky) 1.5px, transparent 2px),
+    linear-gradient(90deg, transparent, var(--glass-edge) 10%, var(--glass-sky) calc(50% - 27px), transparent calc(50% - 26px) calc(50% + 26px), var(--glass-sky) calc(50% + 27px), var(--glass-edge) 90%, transparent) center / 100% 1px no-repeat !important;
+  border-top: 0 !important;
+  height: 5px;
+  pointer-events: none;
+}
+:root .mu-container .mu-thematic-break:not(.mu-active)::after {
+  content: '';
+  position: absolute;
+  width: 36px;
+  height: 26px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-48%, -50%) rotate(-13deg);
+  background: var(--glass-leaf) center / contain no-repeat;
+  filter: saturate(1.5) drop-shadow(0 1px 1px var(--glass-rule));
+  pointer-events: none;
+}
+
+:root .mu-container :is(.mu-bullet-list, .mu-order-list) > li::marker {
+  color: var(--themeColor);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root .mu-container li .mu-bullet-list > li::marker { color: var(--glass-aqua); }
+:root .mu-container li li .mu-bullet-list > li::marker { color: var(--glass-indigo); }
+:root .mu-container .mu-order-list:is([data-style], [class*="fancy-list-"]) > li::marker {
+  color: var(--glass-indigo);
+  font-family: var(--mu-code-font-family, monospace);
+}
+:root .mu-container .mu-task-list-item > .mu-task-list-checkbox::before {
+  border: 1.5px solid var(--glass-rule);
+  border-radius: 6px;
+  background: var(--glass-wash);
+  box-shadow: var(--glass-bevel);
+}
+:root .mu-container .mu-task-list-item > .mu-checkbox-checked::before {
+  background: linear-gradient(142deg, var(--glass-sky), var(--themeColor) 73%);
+  border-color: var(--themeColor);
+}
+:root .mu-container .mu-task-list-item > .mu-checkbox-checked::after { border-color: var(--glass-card); }
+:root .mu-container .mu-checkbox-checked ~ .mu-paragraph {
+  color: var(--glass-secondary);
+  text-decoration: line-through;
+  text-decoration-color: var(--glass-rule);
+}
+
+:root .mu-container .mu-table-inner {
+  --table-border-color: var(--glass-edge);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 14px;
+  overflow: clip;
+  background: linear-gradient(135deg, var(--glass-shine), transparent 59%), var(--glass-frost);
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--glass-stroke), var(--glass-depth);
+}
+:root .mu-container .mu-table-inner :is(th, td) { padding-block: .6em; }
+:root .mu-container .mu-table-inner :is(th, tr:first-of-type:not(:where(thead ~ tbody tr)) > td) {
+  color: var(--h3Color);
+  background: linear-gradient(174deg, var(--glass-shine), transparent 70%), color-mix(in srgb, var(--glass-sky) 15%, transparent);
+  font-weight: 650;
+  box-shadow: inset 0 1px var(--glass-rim), inset 0 -1px var(--glass-frost);
+}
+:root .mu-container .mu-table-inner tr:nth-child(even) > td:not(.mu-table-cell-selected) {
+  background: var(--glass-frost);
+}
+:root .mu-container .mu-table-inner tr:hover > td:not(.mu-table-cell-selected) {
+  background-color: var(--themeColor10);
+}
+:root .mu-container .mu-table-cell-selected { background-color: var(--themeColor20); }
+:root .mu-container .mu-table-cell.mu-active:not(.mu-table-cell-selected) {
+  box-shadow: inset 0 0 0 2px var(--themeColor);
+}
+:root .mu-container .mu-table-guide { background: var(--glass-aqua); }
+
+:root .mu-container :is(pre.mu-code-block, pre.mu-frontmatter, .mu-diagram-card) {
+  --mu-code-line-highlight: var(--themeColor20);
+  box-shadow: var(--glass-stroke), 0 4px 14px rgb(6 23 46 / 7%);
+  border-radius: 12px;
+}
+:root .mu-container pre.mu-indented-code {
+  box-shadow: inset 3px 0 var(--glass-aqua), var(--glass-stroke);
+  border-start-start-radius: 3px;
+  border-end-start-radius: 3px;
+}
+:root .mu-container pre.mu-frontmatter {
+  box-shadow: inset 3px 0 var(--glass-indigo), var(--glass-stroke);
+  color: var(--glass-secondary);
+}
+:root .mu-container pre.mu-frontmatter :is(.token.key, .token.atrule) { color: var(--glass-indigo); }
+:root .mu-container .mu-code-panel > .mu-code-block-title {
+  text-align: start;
+  letter-spacing: .02em;
+  background: var(--glass-wash);
+  border-radius: 12px 12px 0 0;
+  box-shadow: inset 0 -1px var(--glass-edge);
+}
+:root .mu-container .mu-code-panel .mu-language-input { color: var(--glass-aqua); }
+:root .mu-container .mu-line-numbers-rows { border-inline-end: 1px solid var(--glass-edge); }
+:root .mu-container .mu-line-numbers-rows > span::before { color: var(--glass-muted); }
+:root .mu-container .mu-export-code-highlight {
+  background: var(--mu-code-line-highlight);
+  box-shadow: inset 2px 0 var(--themeColor);
+}
+:root .mu-container :is(.mu-code-settings, .mu-code-copy, .mu-code-copy-image, .mu-compact-toggle) {
+  color: var(--glass-secondary);
+  border-radius: 6px;
+}
+:root .mu-container :is(.mu-code-settings, .mu-code-copy, .mu-code-copy-image, .mu-compact-toggle):hover { background-color: var(--themeColor10); }
+
+:root .mu-container .mu-input-box [data-input-box] {
+  color: var(--glass-ink);
+  background: repeating-linear-gradient(0deg, var(--editorColor04) 0 1px, transparent 1px 1.7em), var(--glass-panel);
+  border: 1px dashed var(--glass-rule);
+  border-radius: 11px;
+  box-shadow: inset 0 2px 6px rgb(5 28 64 / 6%);
+}
+:root .mu-container .mu-input-box:focus-within [data-input-box],
+:root .mu-editor:focus-within:not(.mu-read-only) .mu-input-box > .mu-code.mu-active [data-input-box] {
+  border-color: var(--themeColor);
+  box-shadow: var(--glass-focus);
+}
+:root .mu-container :is(.mu-inline-blank, u[data-blank]) {
+  color: var(--glass-aqua);
+  background: var(--themeColor10);
+  border-radius: 4px;
+  text-decoration: underline dotted;
+  text-underline-offset: .22em;
+}
+:root .mu-blank-editor {
+  color: var(--glass-ink);
+  background: var(--glass-card);
+  border: 1px solid var(--themeColor);
+  box-shadow: var(--glass-focus);
+}
+
+:root .mu-container .mu-hide.mu-math > .mu-math-render:not(.mu-math-error),
+:root .mu-container .katex:not(.katex-display .katex) { color: var(--glass-indigo); }
+:root .mu-container figure.mu-math-block > .mu-math-preview,
+:root .markdown-body .katex-display {
+  margin-inline: 0;
+  padding-block: .6em;
+  border-radius: 12px;
+  color: var(--glass-bright);
+  background: linear-gradient(110deg, var(--themeColor10), transparent 70%), var(--glass-panel);
+  box-shadow: var(--glass-stroke);
+}
+:root .mu-container :is(.mu-math-error, .mu-diagram-error, .mu-diagram-error-detail) { color: var(--glass-red); }
+:root .mu-container .mu-diagram-card {
+  background: var(--glass-panel);
+  border-color: var(--glass-edge);
+}
+:root .mu-container .mu-diagram-header {
+  color: var(--glass-aqua);
+  background: linear-gradient(105deg, var(--themeColor10), transparent);
+  border-color: var(--glass-edge);
+}
+:root .mu-container .mu-diagram-source-toggle {
+  color: var(--glass-secondary);
+  border-radius: 6px;
+}
+:root .mu-container .mu-diagram-source-toggle[aria-expanded="true"] { color: var(--themeColor); }
+:root .mu-container .mu-diagram-caption { color: var(--glass-muted); }
+:root .mu-container :is(.mu-diagram-preview, .mermaid, .vega-lite, .plantuml, .flowchart, .sequence) {
+  background: var(--glass-panel);
+  border-radius: 10px;
+}
+:root .mu-container :is(.mu-inline-image img, img.mu-inline-image, .mu-embedded-picture-surface,
+  .mu-embedded-drawing, .mu-inline-drawing, video, audio) {
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px var(--glass-edge), 0 5px 16px rgb(5 23 47 / 10%);
+}
+:root .mu-container :is(.mu-image-marked-text, .mu-embedded-picture-badge, .mu-embedded-drawing-button) {
+  color: var(--glass-secondary);
+  background-color: var(--glass-mist);
+  border-radius: 5px;
+}
+:root .mu-container .mu-inline-image.mu-image-fail::before { color: var(--glass-red); }
+
+:root .mu-container .mu-html-preview:not(:empty) { color: var(--glass-ink); }
+:root .mu-container .mu-html-container { box-shadow: inset 3px 0 var(--glass-aqua), var(--glass-stroke); }
+:root .mu-container :is(.mu-html-preview, .mu-raw-html) :is(code, samp, var):not(.mu-code) {
+  background: var(--glass-mist);
+  border-radius: 4px;
+}
+:root .mu-container :is(.mu-html-preview details, details.mu-export-fold, .mu-export-tabs),
+:root .markdown-body details:not(.mu-export-fold) {
+  background: var(--glass-wash);
+  box-shadow: var(--glass-stroke);
+  padding: .65em .92em;
+  border-radius: 12px;
+}
+:root .mu-container :is(.mu-html-preview details, details.mu-export-fold) > summary,
+:root .markdown-body details:not(.mu-export-fold) > summary {
+  color: var(--glass-aqua);
+  font-weight: 650;
+}
+:root .mu-container .mu-fold-block-header { border-radius: 12px; }
+:root .mu-container .mu-fold-block-header::before {
+  background: var(--glass-wash);
+  box-shadow: inset 3px 0 var(--glass-rule), var(--glass-stroke);
+}
+:root .mu-container .mu-fold-block-header.mu-fold-block-open::before {
+  box-shadow: inset 3px 0 var(--themeColor), var(--glass-stroke);
+}
+:root .mu-container .mu-fold-block-toggle { color: var(--themeColor); }
+:root .mu-container .mu-fold-block-actions { background: var(--glass-card); box-shadow: var(--glass-stroke); }
+:root .mu-container :is(.mu-content-tabs-bar, .mu-export-tablist) {
+  line-height: 1.375;
+  padding: 2px 4px;
+  gap: 5px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--glass-wash);
+  box-shadow: var(--glass-stroke);
+}
+:root .mu-container :is(.mu-content-tabs-list, .mu-export-tablist) {
+  scrollbar-width: thin;
+}
+:root .mu-container :is(.mu-content-tab, .mu-content-tab-input, .mu-content-tabs-add, .mu-content-tabs-source, .mu-export-tablist > button) {
+  padding-block: 4px;
+}
+:root .mu-container :is(.mu-content-tab, .mu-content-tab-input, .mu-export-tablist > button) {
+  border-radius: 7px;
+  color: var(--glass-secondary);
+}
+:root .mu-container :is(.mu-content-tab, .mu-export-tablist > button)[aria-selected="true"] {
+  color: var(--glass-bright);
+  background:
+    linear-gradient(90deg, transparent, var(--glass-shine) 25% 75%, transparent) center top / 90% 2px no-repeat,
+    radial-gradient(ellipse at bottom, var(--themeColor30), transparent 68%) center bottom / 100% 55% no-repeat,
+    var(--glass-spectrum) center bottom / 55% 2px no-repeat,
+    linear-gradient(115deg, var(--glass-shine), transparent 44%, var(--themeColor10)) var(--glass-card);
+  border-color: transparent;
+  box-shadow: var(--glass-stroke), inset 2px 0 var(--glass-rule), inset -2px 0 color-mix(in srgb, var(--glass-indigo) 23%, transparent);
+}
+:root .mu-container .mu-content-tabs-end {
+  height: 5px;
+  border: 0;
+  background:
+    var(--glass-spectrum) center / 64px 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--glass-rule) 25% 75%, transparent) center / 100% 1px no-repeat;
+}
+:root .mu-container :is(.mu-content-tabs-add, .mu-content-tabs-source) { color: var(--glass-muted); }
+
+:root :is(.mu-container, .markdown-body) .toc-container {
+  --toc-paper: var(--glass-mist);
+  --toc-ink: var(--glass-bright);
+  --toc-text: var(--glass-secondary);
+  --toc-accent: var(--themeColor);
+  --toc-number: var(--glass-indigo);
+  --toc-rule: var(--glass-edge);
+  --toc-twig: var(--glass-rule);
+  --toc-highlight: var(--themeColor10);
+  --toc-heading: var(--mu-font-family, sans-serif);
+  --toc-sky: linear-gradient(145deg, var(--glass-rim), transparent 65%), var(--themeColor10);
+  --toc-ribbon: var(--glass-spectrum);
+  --toc-forest: linear-gradient(130deg, var(--glass-aqua), var(--themeColor));
+  background: var(--glass-wash);
+  border-color: var(--glass-edge);
+  box-shadow: var(--glass-stroke);
+}
+:root .mu-container .toc-container > .toc-title::after {
+  mask: none;
+  inset: 0 0 0 54%;
+  background: repeating-linear-gradient(122deg, var(--themeColor10) 0 1px, transparent 1px 12px);
+}
+:root .mu-container .toc-container > .toc-title > span { text-shadow: none; }
+:root .mu-container .toc-row :is(a, [role="link"]):hover { color: var(--themeColor); }
+
+:root .mu-container :is(.mu-inline-footnote-identifier, sup.footnote-ref) {
+  padding: .07em .4em;
+  background: var(--themeColor10);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--glass-rule);
+}
+:root .mu-container :is(.mu-inline-footnote-identifier, .footnote-ref) > a,
+:root .mu-container :is(.mu-footnote-backlink, .footnote-backref) {
+  color: var(--themeColor);
+  text-decoration: none;
+}
+:root .mu-container :is(figure.mu-footnote, section.footnotes) {
+  background: var(--glass-panel);
+  border-radius: 9px;
+  box-shadow: var(--glass-stroke);
+}
+:root .mu-container .mu-footnote > .mu-footnote-input {
+  color: var(--glass-indigo);
+  background: var(--glass-mist);
+  border-radius: 5px;
+}
+
+:root .source-code .CodeMirror[class] :is(.cm-header, .cm-link, .cm-keyword) { color: var(--themeColor); }
+:root .source-code .CodeMirror[class] :is(.cm-strong, .cm-header-1) { color: var(--glass-bright); }
+:root .source-code .CodeMirror[class] :is(.cm-em, .cm-header-3, .cm-url, .cm-math-inline) { color: var(--glass-indigo); }
+:root .source-code .CodeMirror[class] :is(.cm-header-2, .cm-string, .cm-quote, .cm-math-block) { color: var(--glass-aqua); }
+:root .source-code .CodeMirror[class] .cm-header-4 { color: var(--glass-green); }
+:root .source-code .CodeMirror[class] .cm-header-5 { color: var(--glass-gold); }
+:root .source-code .CodeMirror[class] :is(.cm-header-6, .cm-strikethrough, .cm-comment, .cm-formatting:not(.cm-formatting-math)) {
+  color: var(--glass-secondary);
+}
+
+@media (forced-colors: active) {
+  :root .mu-container .mu-thematic-break:not(.mu-active)::before { border-top: 1px solid CanvasText !important; }
+  :root .mu-container .mu-thematic-break:not(.mu-active)::after { content: none; }
+  :root .mu-container :is(.mu-github-alert, .mu-block-quote, .mu-table-inner, .mu-input-box [data-input-box]) {
+    border: 1px solid CanvasText;
+  }
+  :root .mu-container :is(.mu-checkbox-checked, .mu-content-tab[aria-selected="true"]) { outline: 2px solid Highlight; }
+}

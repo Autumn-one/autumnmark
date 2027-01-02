@@ -1,0 +1,95 @@
+.mu-float-wrapper.mu-image-toolbar-container {
+    overflow: visible;
+
+    border-radius: 9px;
+}
+
+.mu-image-toolbar {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    padding: 4px;
+    overflow-x: auto;
+
+    color: var(--icon-color);
+}
+
+.mu-image-toolbar button.item {
+    display: grid;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+
+    color: inherit;
+
+    background: transparent;
+    border: 0;
+    border-radius: 5px;
+    cursor: pointer;
+    place-items: center;
+}
+
+.mu-image-toolbar button.item svg {
+    width: 18px;
+    height: 18px;
+
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.mu-image-toolbar button.item:disabled {
+    cursor: default;
+    opacity: 0.35;
+}
+
+.mu-image-toolbar button.item:focus-visible {
+    outline: 2px solid var(--theme-color);
+    outline-offset: -2px;
+}
+
+.mu-image-toolbar button.item:hover:not(:disabled) {
+    background: var(--float-hover-color);
+}
+
+.mu-image-toolbar button.item[aria-pressed='true'] {
+    color: var(--theme-color);
+
+    background: color-mix(in srgb, var(--theme-color) 14%, transparent);
+}
+
+.mu-image-toolbar button.delete:hover {
+    color: var(--error-color, #d54949);
+}
+
+.mu-image-toolbar :is(.edit, .right) {
+    margin-right: 5px;
+}
+
+.mu-image-toolbar .delete {
+    margin-left: 5px;
+}
+
+.mu-image-toolbar select {
+    padding: 3px;
+
+    color: inherit;
+    font: inherit;
+
+    background: var(--float-bg-color);
+    border: 1px solid var(--editor-color-10);
+    border-radius: 4px;
+}
+
+.mu-image-toolbar .layout-hint {
+    max-width: 11rem;
+    padding: 0 4px;
+
+    font-size: 11px;
+    line-height: 1.3;
+}
